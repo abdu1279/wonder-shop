@@ -1,74 +1,212 @@
-// وصفات ومكوّنات لعبة الطبخ الكرتونية «دكان العجايب»
-// تبدأ دائماً بوصفة «عسل مع خبز» مع وصفات إضافية ممتعة
+// وصفات تفاعلية بخطوات سحب ومسح وتقطيع ودهن حقيقية
+// تبدأ دائماً بوصفة «عسل مع خبز» بالخطوات الكاملة
 
 export const INGREDIENTS = {
-  bread:     { id: 'bread',     name: 'خبز',       img: './assets/sprites/food/bread.png',           shelf: 'top-1' },
-  honey:     { id: 'honey',     name: 'عسل',       img: './assets/sprites/food/honey.png',           shelf: 'counter-honey' },
-  cheese:    { id: 'cheese',    name: 'جبن',       img: './assets/sprites/food/cheese.png',          shelf: 'top-2' },
-  egg:       { id: 'egg',       name: 'بيض',       img: './assets/sprites/food/egg.png',             shelf: 'top-3' },
-  apple:     { id: 'apple',     name: 'تفاح',      img: './assets/sprites/food/apple.png',           shelf: 'top-4' },
-  burger:    { id: 'burger',    name: 'برجر',      img: './assets/sprites/food/burger-cheese.png',   shelf: 'mid-1' },
-  croissant: { id: 'croissant', name: 'كرواسون',   img: './assets/sprites/food/croissant.png',       shelf: 'mid-2' },
-  mushroom:  { id: 'mushroom',  name: 'فطر',       img: './assets/sprites/food/mushroom.png',        shelf: 'mid-3' },
+  bread:     { id: 'bread',     name: 'خبز',     img: './assets/sprites/food/bread.png' },
+  honey:     { id: 'honey',     name: 'عسل',     img: './assets/sprites/food/honey.png' },
+  cheese:    { id: 'cheese',    name: 'جبن',     img: './assets/sprites/food/cheese.png' },
+  egg:       { id: 'egg',       name: 'بيض',     img: './assets/sprites/food/egg.png' },
+  apple:     { id: 'apple',     name: 'تفاح',    img: './assets/sprites/food/apple.png' },
+  burger:    { id: 'burger',    name: 'برجر',    img: './assets/sprites/food/burger-cheese.png' },
+  croissant: { id: 'croissant', name: 'كرواسون', img: './assets/sprites/food/croissant.png' },
+  mushroom:  { id: 'mushroom',  name: 'فطر',     img: './assets/sprites/food/mushroom.png' },
 };
 
-// خطوات منظّمة لكل وصفة:
-// type: 'chop' (لوح التقطيع) | 'cook' (المقلاة) | 'bake' (الفرن) | 'add' (إضافة مباشرة للطبق)
+// أنواع الخطوات التفاعلية:
+// - drag_to_station: اسحب مكوّناً من الرف/الكاونتر إلى محطة محددة
+// - swipe_station:   اسحب/مرّر المؤشر أو الإصبع ذهاباً وإياباً (4 مرات) للتقطيع أو القلي أو الدهن
+// - drag_station_to_plate: اسحب المكوّن المجهّز من المحطة إلى طبق التقديم
+// - serve:           اضغط زر «تقديم» بعد اكتمال التحضير
+
 export const RECIPES = [
   {
     id: 'honey_bread',
     name: 'عسل مع خبز',
     resultImg: './assets/sprites/food/pancakes.png',
-    reward: 50,
-    timeLimit: 45,
+    reqIcons: ['bread', 'honey'],
+    reward: 60,
+    timeLimit: 65,
     steps: [
-      { ingredient: 'bread', station: 'cutting', action: 'chop', label: 'اختر الخبز وقطّعه' },
-      { ingredient: 'honey', station: 'pan',     action: 'cook', label: 'أضف العسل واطبخه مع الخبز' },
+      {
+        type: 'drag_to_station',
+        ingredient: 'bread',
+        target: 'cutting',
+        hint: 'اسحب الخبز إلى لوح التقطيع',
+      },
+      {
+        type: 'swipe_station',
+        station: 'cutting',
+        mode: 'slice',
+        swipesNeeded: 4,
+        hint: 'مرّر على الخبز لتقطيعه!',
+      },
+      {
+        type: 'drag_station_to_plate',
+        from: 'cutting',
+        target: 'plate',
+        hint: 'اسحب الخبز المقطّع إلى الطبق',
+      },
+      {
+        type: 'drag_to_station',
+        ingredient: 'honey',
+        target: 'plate',
+        hint: 'اسحب العسل فوق الخبز',
+      },
+      {
+        type: 'swipe_station',
+        station: 'plate',
+        mode: 'spread',
+        swipesNeeded: 4,
+        hint: 'امسح على الخبز لفرد العسل!',
+      },
+      {
+        type: 'serve',
+        hint: 'اضغط «تقديم» للزبون!',
+      },
     ],
   },
   {
     id: 'cheese_croissant',
     name: 'كرواسون بالجبن',
     resultImg: './assets/sprites/food/croissant.png',
-    reward: 65,
-    timeLimit: 48,
-    steps: [
-      { ingredient: 'cheese',    station: 'cutting', action: 'chop', label: 'قطّع الجبن الطازج' },
-      { ingredient: 'croissant', station: 'oven',    action: 'cook', label: 'اخبز الكرواسون بالجبن' },
-    ],
-  },
-  {
-    id: 'egg_honey_feast',
-    name: 'فطور البيض والعسل',
-    resultImg: './assets/sprites/food/egg.png',
+    reqIcons: ['cheese', 'croissant'],
     reward: 75,
-    timeLimit: 50,
+    timeLimit: 65,
     steps: [
-      { ingredient: 'egg',   station: 'pan',   action: 'cook', label: 'اطبخ البيض في المقلاة' },
-      { ingredient: 'honey', station: 'plate', action: 'add',  label: 'أضف العسل الذهبي للطبق' },
+      {
+        type: 'drag_to_station',
+        ingredient: 'cheese',
+        target: 'cutting',
+        hint: 'اسحب الجبن إلى لوح التقطيع',
+      },
+      {
+        type: 'swipe_station',
+        station: 'cutting',
+        mode: 'slice',
+        swipesNeeded: 4,
+        hint: 'مرّر لتقطيع الجبن!',
+      },
+      {
+        type: 'drag_station_to_plate',
+        from: 'cutting',
+        target: 'plate',
+        hint: 'اسحب الجبن المقطّع إلى الطبق',
+      },
+      {
+        type: 'drag_to_station',
+        ingredient: 'croissant',
+        target: 'oven',
+        hint: 'اسحب الكرواسون إلى الفرن',
+      },
+      {
+        type: 'swipe_station',
+        station: 'oven',
+        mode: 'bake',
+        swipesNeeded: 4,
+        hint: 'مرّر على الفرن لتحميصه!',
+      },
+      {
+        type: 'drag_station_to_plate',
+        from: 'oven',
+        target: 'plate',
+        hint: 'اسحب الكرواسون الساخن إلى الطبق',
+      },
+      {
+        type: 'serve',
+        hint: 'اضغط «تقديم»!',
+      },
     ],
   },
   {
     id: 'wonder_burger',
     name: 'برجر العجايب',
     resultImg: './assets/sprites/food/burger-cheese.png',
+    reqIcons: ['burger', 'cheese'],
     reward: 90,
-    timeLimit: 52,
+    timeLimit: 68,
     steps: [
-      { ingredient: 'cheese', station: 'cutting', action: 'chop', label: 'قطّع الجبن على اللوح' },
-      { ingredient: 'burger', station: 'pan',     action: 'cook', label: 'اطبخ البرجر على النار' },
-      { ingredient: 'bread',  station: 'plate',   action: 'add',  label: 'أضف الخبز الطازج للطبق' },
+      {
+        type: 'drag_to_station',
+        ingredient: 'burger',
+        target: 'pan',
+        hint: 'اسحب البرجر إلى المقلاة',
+      },
+      {
+        type: 'swipe_station',
+        station: 'pan',
+        mode: 'cook',
+        swipesNeeded: 4,
+        hint: 'قلّب البرجر بالمسح على المقلاة!',
+      },
+      {
+        type: 'drag_station_to_plate',
+        from: 'pan',
+        target: 'plate',
+        hint: 'اسحب البرجر المشوي إلى الطبق',
+      },
+      {
+        type: 'drag_to_station',
+        ingredient: 'cheese',
+        target: 'plate',
+        hint: 'اسحب الجبن فوق البرجر',
+      },
+      {
+        type: 'swipe_station',
+        station: 'plate',
+        mode: 'spread',
+        swipesNeeded: 3,
+        hint: 'امسح لتذويب الجبن!',
+      },
+      {
+        type: 'serve',
+        hint: 'اضغط «تقديم»!',
+      },
     ],
   },
   {
-    id: 'apple_pie',
+    id: 'apple_honey_pie',
     name: 'فطيرة التفاح بالعسل',
     resultImg: './assets/sprites/food/pie.png',
+    reqIcons: ['apple', 'honey'],
     reward: 105,
-    timeLimit: 54,
+    timeLimit: 70,
     steps: [
-      { ingredient: 'apple', station: 'cutting', action: 'chop', label: 'قطّع التفاح الطازج' },
-      { ingredient: 'honey', station: 'oven',    action: 'cook', label: 'اخبز الفطيرة بالعسل في الفرن' },
+      {
+        type: 'drag_to_station',
+        ingredient: 'apple',
+        target: 'cutting',
+        hint: 'اسحب التفاح إلى لوح التقطيع',
+      },
+      {
+        type: 'swipe_station',
+        station: 'cutting',
+        mode: 'slice',
+        swipesNeeded: 4,
+        hint: 'قطّع التفاح بالمسح!',
+      },
+      {
+        type: 'drag_station_to_plate',
+        from: 'cutting',
+        target: 'plate',
+        hint: 'اسحب التفاح المقطّع إلى الطبق',
+      },
+      {
+        type: 'drag_to_station',
+        ingredient: 'honey',
+        target: 'plate',
+        hint: 'اسحب العسل فوق التفاح',
+      },
+      {
+        type: 'swipe_station',
+        station: 'plate',
+        mode: 'spread',
+        swipesNeeded: 4,
+        hint: 'افرد العسل على الفطيرة!',
+      },
+      {
+        type: 'serve',
+        hint: 'اضغط «تقديم»!',
+      },
     ],
   },
 ];

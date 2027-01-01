@@ -5,9 +5,6 @@
   --red: #e8483c;
   --yellow: #ffd23f;
   --green: #37c768;
-  --wood-top: #dc944a;
-  --wood-mid: #b96e2c;
-  --wood-dark: #7d4017;
 }
 
 * {
@@ -15,6 +12,7 @@
   margin: 0;
   padding: 0;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -38,10 +36,7 @@ html, body {
   padding: 16px;
   background: radial-gradient(circle at 50% 35%, #fff0b8 0%, #ffb44c 60%, #e56a36 100%);
 }
-
-.start-screen.open {
-  display: flex;
-}
+.start-screen.open { display: flex; }
 
 .start-card {
   position: relative;
@@ -61,24 +56,15 @@ html, body {
 
 .start-awning {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 0; left: 0; right: 0;
   height: 28px;
   background: repeating-linear-gradient(90deg, #e8483c 0 28px, #fff7e2 28px 56px);
   border-bottom: 4px solid var(--navy);
 }
 
-.start-dishes {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
-
+.start-dishes { display: flex; gap: 12px; justify-content: center; }
 .start-dishes img {
-  width: 68px;
-  height: 68px;
-  object-fit: contain;
+  width: 68px; height: 68px; object-fit: contain;
   filter: drop-shadow(0 5px 0 rgba(36, 24, 46, 0.25));
   animation: gentleBob 2.2s infinite ease-in-out;
 }
@@ -95,12 +81,7 @@ html, body {
   line-height: 1;
 }
 
-.start-sub {
-  font-size: 16px;
-  font-weight: 800;
-  color: #5b3119;
-  line-height: 1.5;
-}
+.start-sub { font-size: 16px; font-weight: 800; color: #5b3119; line-height: 1.5; }
 
 .btn-start-cook {
   background: linear-gradient(180deg, #63e689 0%, #2eb85c 100%);
@@ -111,15 +92,11 @@ html, body {
   padding: 13px 40px;
   font-family: 'Lalezar', sans-serif;
   font-size: 32px;
-  font-weight: 400;
   cursor: pointer;
   line-height: 1.1;
-  transition: transform 0.1s ease;
   width: 100%;
   max-width: 280px;
 }
-
-.btn-start-cook:hover { transform: translateY(-2px); }
 .btn-start-cook:active { transform: translateY(3px); }
 
 .btn-restart {
@@ -136,7 +113,7 @@ html, body {
   max-width: 280px;
 }
 
-/* ================= مشهد المطبخ الكرتوني الكامل ================= */
+/* ================= مشهد المطبخ الكامل ================= */
 #kitchen-scene {
   position: relative;
   width: 100vw;
@@ -145,7 +122,6 @@ html, body {
   flex-direction: column;
   overflow: hidden;
   background:
-    /* بلاط المطبخ الدافئ */
     repeating-linear-gradient(90deg, rgba(255,255,255,0.28) 0 54px, rgba(160,92,38,0.1) 54px 56px),
     repeating-linear-gradient(180deg, rgba(255,255,255,0.22) 0 36px, rgba(160,92,38,0.1) 36px 38px),
     linear-gradient(180deg, #fff1c9 0%, #ffd996 58%, #f5b963 100%);
@@ -153,64 +129,30 @@ html, body {
 
 .cafe-awning {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 22px;
+  top: 0; left: 0; right: 0;
+  height: 20px;
   background: repeating-linear-gradient(90deg, #e8483c 0 36px, #fff7e2 36px 72px);
   border-bottom: 4px solid var(--navy);
-  box-shadow: 0 4px 0 rgba(36, 24, 46, 0.2);
-  z-index: 5;
+  z-index: 6;
 }
 
-.hanging-lamps {
-  position: absolute;
-  top: 22px;
-  left: 14%;
-  right: 14%;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.lamp {
-  width: 4px;
-  height: 26px;
-  background: var(--navy);
-  position: relative;
-}
-
-.lamp span {
-  position: absolute;
-  top: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 42px;
-  height: 22px;
-  border-radius: 22px 22px 6px 6px;
-  background: linear-gradient(180deg, #ff9933 0%, #e8483c 100%);
-  border: 3px solid var(--navy);
-  box-shadow: 0 10px 26px rgba(255, 210, 76, 0.75);
-}
-
-/* ================= الشريط العلوي العائم: إحصائيات (يمين) + بطاقة الطلب (يسار) ================= */
+/* ================= الشريط العلوي العائم + تلميح الشرح ================= */
 .floating-hud {
   position: relative;
-  z-index: 25;
+  z-index: 30;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 28px 16px 4px;
+  gap: 10px;
+  padding: 26px 16px 4px;
   pointer-events: none;
+  flex-wrap: wrap;
 }
 
 .hud-right {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
   pointer-events: auto;
 }
 
@@ -220,7 +162,7 @@ html, body {
   border-radius: 999px;
   box-shadow: 0 4px 0 var(--navy);
   padding: 5px 13px;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -231,12 +173,8 @@ html, body {
 .hud-chip.combo {
   background: linear-gradient(180deg, #ffae42 0%, #ff6b2b 100%);
   color: #fff;
-  transition: transform 0.18s ease;
 }
-
-.hud-chip.combo.pop {
-  animation: comboPop 0.4s ease;
-}
+.hud-chip.combo.pop { animation: comboPop 0.4s ease; }
 
 .hud-pause-btn {
   background: linear-gradient(180deg, #ff8566 0%, #e04638 100%);
@@ -246,310 +184,75 @@ html, body {
   box-shadow: 0 4px 0 var(--navy);
   padding: 6px 14px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   cursor: pointer;
 }
-
 .hud-pause-btn:active { transform: translateY(2px); }
 
-/* بطاقة طلب الزبون في أعلى اليسار */
-.order-card {
+/* شريط الشرح (يظهر فقط في الوصفة الأولى مع زر تخطي الشرح) */
+.tutorial-pill {
   pointer-events: auto;
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  background: linear-gradient(180deg, #fffdf5 0%, #ffebc2 100%);
-  border: 4px solid var(--navy);
-  border-radius: 22px;
-  box-shadow: 0 6px 0 var(--navy), 0 12px 24px rgba(36, 24, 46, 0.22);
-  padding: 8px 12px;
-  max-width: 470px;
-  min-width: 310px;
-}
-
-.order-customer-mini {
-  width: 82px;
-  height: 92px;
-  border-radius: 15px;
-  border: 3px solid var(--navy);
-  background: radial-gradient(circle at 50% 35%, #fff5d6 0%, #f7cb7c 100%);
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.order-customer-mini.react-happy { animation: customerHappy 0.5s ease; }
-.order-customer-mini.react-angry { animation: customerShake 0.42s ease; }
-
-#customer-canvas {
-  width: 86px;
-  height: 90px;
-}
-
-.customer-name-tag {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: rgba(36, 24, 46, 0.85);
-  color: #ffd23f;
-  font-size: 10.5px;
-  font-weight: 800;
-  text-align: center;
-  padding: 1px 4px;
-}
-
-.order-details {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-}
-
-.order-top-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.order-dish-big {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-  flex-shrink: 0;
-  filter: drop-shadow(0 3px 0 rgba(36, 24, 46, 0.25));
-}
-
-.order-titles {
-  min-width: 0;
-  flex: 1;
-}
-
-.order-dish-name {
-  font-family: 'Lalezar', sans-serif;
-  font-size: 25px;
-  line-height: 1;
-  color: #d13f24;
-}
-
-.order-customer-line {
-  font-size: 12.5px;
-  font-weight: 800;
-  color: #5b341c;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.order-bottom-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.order-req-list {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.req-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: #fff5d9;
+  gap: 8px;
+  background: linear-gradient(180deg, #fffef5 0%, #fff0bd 100%);
+  border: 3.5px solid var(--navy);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--navy);
+  padding: 5px 10px 5px 8px;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.tutorial-pill.hidden {
+  display: none;
+}
+
+.tut-icon { font-size: 20px; line-height: 1; }
+.tut-text { font-size: 14.5px; font-weight: 800; color: var(--navy); }
+
+.skip-tut-btn {
+  background: #ffe08a;
+  color: var(--navy);
   border: 2.5px solid var(--navy);
   border-radius: 999px;
-  padding: 2px 8px 2px 6px;
+  padding: 2px 10px;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 800;
-  transition: transform 0.15s ease, background-color 0.2s ease;
+  cursor: pointer;
 }
+.skip-tut-btn:hover { background: #ffd23f; }
 
-.req-pill.active {
-  background: #ffe066;
-  box-shadow: 0 0 0 3px rgba(255, 166, 43, 0.45);
-}
-
-.req-pill.done {
-  background: #b8f5ca;
-  border-color: #1f8a42;
-}
-
-.req-pill img {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-}
-
-.order-timer-box {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.order-timer-bar {
-  width: 68px;
-  height: 11px;
-  background: #ead2a8;
-  border: 2.5px solid var(--navy);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.order-timer-fill {
-  height: 100%;
-  width: 100%;
-  background: var(--green);
-  transition: width 0.12s linear, background-color 0.25s ease;
-}
-
-.order-timer-num {
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-/* ================= خلفية المطبخ: الشيف + الأرفف المحمّلة بالمكونات ================= */
+/* ================= ساحة المطبخ + دخول الزبون أمام الكاونتر ================= */
 .kitchen-backdrop {
   flex: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 24px;
-  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 165px 1fr 410px;
+  align-items: end;
+  gap: 14px;
+  padding: 0 18px;
   min-height: 0;
   position: relative;
   z-index: 10;
 }
 
-/* نافذة المطبخ المشمسة لإثراء المشهد */
-.kitchen-window {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 210px;
-  height: 112px;
-  border-radius: 90px 90px 14px 14px;
-  border: 4px solid var(--navy);
-  background: linear-gradient(180deg, #74c7fc 0%, #c6ecff 65%, #ffe9b8 100%);
-  box-shadow: inset 0 0 0 5px #fff5dc, 0 5px 0 rgba(36, 24, 46, 0.18);
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.win-sun {
-  position: absolute;
-  top: 14px;
-  right: 26px;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #ffe878;
-  box-shadow: 0 0 18px #fff2a6;
-}
-
-.win-cloud {
-  position: absolute;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 999px;
-}
-.win-cloud.c1 { top: 28px; left: 24px; width: 52px; height: 18px; }
-.win-cloud.c2 { top: 44px; left: 78px; width: 38px; height: 14px; }
-
-.win-sill {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 22px;
-  background: linear-gradient(180deg, #d89048 0%, #995520 100%);
-  border-top: 3px solid var(--navy);
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-end;
-  padding-bottom: 1px;
-}
-
-.win-pot {
-  font-size: 19px;
-  line-height: 1;
-  transform: translateY(-4px);
-}
-
-.click-ripple {
-  position: fixed;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border-radius: 50%;
-  border: 4px solid #ffd23f;
-  background: rgba(255, 232, 120, 0.35);
-  pointer-events: none;
-  z-index: 85;
-  animation: rippleOut 0.42s ease-out forwards;
-}
-
-@keyframes rippleOut {
-  0%   { transform: scale(0.5); opacity: 1; }
-  100% { transform: scale(2.8); opacity: 0; }
-}
-
 .chef-spot {
-  position: relative;
-  width: 195px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: center;
   margin-bottom: -14px;
 }
+.chef-spot.cheer { animation: chefCheer 0.42s ease; }
+#chef-canvas { width: 162px; height: 174px; }
 
-.chef-spot.cheer {
-  animation: chefCheer 0.45s ease;
-}
-
-#chef-canvas {
-  width: 190px;
-  height: 202px;
-}
-
-.chef-speech {
-  background: #ffffff;
-  border: 3px solid var(--navy);
-  border-radius: 16px;
-  padding: 6px 12px;
-  font-size: 13.5px;
-  font-weight: 800;
-  text-align: center;
-  box-shadow: 0 4px 0 rgba(36, 24, 46, 0.25);
-  margin-bottom: -6px;
-  position: relative;
-  z-index: 3;
-  max-width: 210px;
-}
-
-/* أرفف المكونات */
+/* أرفف المكونات القابلة للسحب */
 .shelves-area {
-  flex: 1;
-  max-width: 760px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 14px;
-  padding-bottom: 12px;
+  gap: 12px;
+  padding-bottom: 10px;
 }
 
 .wood-shelf {
@@ -557,50 +260,40 @@ html, body {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  gap: 10px;
-  padding: 0 18px 10px;
+  gap: 8px;
+  padding: 0 12px 10px;
 }
 
 .wood-shelf::after {
   content: '';
   position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 15px;
+  bottom: 0; left: 0; right: 0;
+  height: 14px;
   background: linear-gradient(180deg, #cf833c 0%, #8e4c1a 100%);
   border: 3.5px solid var(--navy);
   border-radius: 10px;
   box-shadow: 0 5px 0 rgba(36, 24, 46, 0.22);
 }
 
-/* عنصر مكوّن كبير وقابل للنقر على الرف */
 .shelf-item {
   position: relative;
   z-index: 2;
   background: none;
   border: none;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 4px 8px;
+  padding: 4px 6px;
   transition: transform 0.14s ease;
 }
-
-.shelf-item:hover {
-  transform: translateY(-6px) scale(1.06);
-}
-
-.shelf-item:active {
-  transform: scale(0.94);
-}
+.shelf-item:hover { transform: translateY(-6px) scale(1.06); }
+.shelf-item:active { cursor: grabbing; transform: scale(0.95); }
 
 .shelf-item img {
-  width: 68px;
-  height: 68px;
-  object-fit: contain;
+  width: 64px; height: 64px; object-fit: contain; pointer-events: none;
   filter: drop-shadow(0 5px 0 rgba(36, 24, 46, 0.25));
 }
 
@@ -609,7 +302,7 @@ html, body {
   border: 2.5px solid var(--navy);
   border-radius: 999px;
   padding: 1px 10px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--navy);
   box-shadow: 0 2.5px 0 var(--navy);
@@ -621,11 +314,211 @@ html, body {
   animation: neededPulse 1.1s infinite ease-in-out;
   filter: drop-shadow(0 0 12px rgba(255, 210, 63, 0.95)) drop-shadow(0 5px 0 rgba(36, 24, 46, 0.25));
 }
-
 .shelf-item.needed .item-tag,
 .prop-honey.needed .prop-label {
   background: linear-gradient(180deg, #ffe566 0%, #ffb72b 100%);
 }
+
+/* ================= مدخل الدكان والزبون يمشي أمام الكاونتر ================= */
+.customer-stage-zone {
+  position: relative;
+  height: 100%;
+  min-height: 210px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+/* قوس واجهة الدكان المطلة على الشارع */
+.shop-arch-bg {
+  position: absolute;
+  bottom: 0;
+  left: 10px;
+  width: 220px;
+  height: 225px;
+  border-radius: 110px 110px 0 0;
+  border: 6px solid #7d4017;
+  box-shadow: inset 0 0 0 3px var(--navy), 0 0 0 3.5px var(--navy);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.arch-sky {
+  position: absolute;
+  inset: 0 0 42px 0;
+  background: linear-gradient(180deg, #74c7fc 0%, #c8edff 70%, #ffe8b8 100%);
+}
+.arch-sun {
+  position: absolute;
+  top: 22px; right: 32px;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: #ffe878;
+  box-shadow: 0 0 20px #fff4b8;
+}
+.arch-cloud {
+  position: absolute;
+  top: 42px; left: 26px;
+  width: 62px; height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+}
+.arch-street {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 44px;
+  background: #ddb47a;
+  border-top: 3px solid var(--navy);
+}
+
+/* الزبون المتحرك: يدخل مشياً ويقف أمام الكاونتر ويغادر مشياً */
+.customer-actor {
+  position: relative;
+  z-index: 3;
+  margin-left: 26px;
+  margin-bottom: -14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.85s cubic-bezier(0.25, 0.85, 0.35, 1), opacity 0.45s ease;
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.customer-actor.walking-in {
+  animation: walkStride 0.32s infinite alternate ease-in-out;
+}
+
+.customer-actor.walking-out {
+  transform: translateX(-290px);
+  opacity: 0;
+}
+
+.customer-actor.react-happy {
+  animation: customerHappy 0.48s ease;
+}
+
+.customer-actor.react-angry {
+  animation: customerShake 0.42s ease;
+}
+
+#customer-canvas {
+  width: 184px;
+  height: 196px;
+}
+
+.actor-name-pill {
+  background: rgba(36, 24, 46, 0.88);
+  color: #ffd23f;
+  border: 2px solid #ffd23f;
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: -10px;
+  position: relative;
+  z-index: 4;
+}
+
+/* فقاعة الطلب فوق/بجانب الزبون */
+.order-bubble {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  z-index: 5;
+  width: 215px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff4d4 100%);
+  border: 3.5px solid var(--navy);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--navy);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  opacity: 0;
+  transform: scale(0.82);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.order-bubble.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.bubble-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bubble-dish-img {
+  width: 48px; height: 48px; object-fit: contain; flex-shrink: 0;
+  filter: drop-shadow(0 3px 0 rgba(36, 24, 46, 0.22));
+}
+
+.bubble-titles { flex: 1; min-width: 0; }
+
+.bubble-dish-name {
+  font-family: 'Lalezar', sans-serif;
+  font-size: 21px;
+  line-height: 1.05;
+  color: #d13f24;
+}
+
+.bubble-req-list {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.req-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #fff0c4;
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  padding: 0 6px 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.req-pill.done { background: #b8f5ca; border-color: #1f8a42; }
+.req-pill img { width: 17px; height: 17px; object-fit: contain; }
+
+.bubble-line {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5b3119;
+  min-height: 16px;
+}
+
+.bubble-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bubble-timer-track {
+  flex: 1;
+  height: 10px;
+  background: #ead2a8;
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bubble-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--green);
+  transition: width 0.12s linear, background-color 0.25s ease;
+}
+
+.bubble-timer-txt { font-size: 11.5px; font-weight: 800; white-space: nowrap; }
 
 /* ================= الكاونتر الخشبي الرئيسي والمحطات ================= */
 .counter-area {
@@ -643,63 +536,77 @@ html, body {
   align-items: flex-end;
   justify-content: space-evenly;
   gap: 14px;
-  padding: 14px 20px 12px;
-  max-width: 1220px;
+  padding: 16px 20px 10px;
+  max-width: 1240px;
   width: 100%;
   margin: 0 auto;
-  min-height: 182px;
+  min-height: 184px;
 }
 
-/* برطمان العسل على الكاونتر */
 .prop-honey {
   position: relative;
-  background: none;
-  border: none;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   transition: transform 0.14s ease;
 }
-
 .prop-honey:hover { transform: translateY(-6px) scale(1.06); }
-.prop-honey:active { transform: scale(0.94); }
+.prop-honey:active { cursor: grabbing; transform: scale(0.95); }
 
 .prop-img {
-  width: 78px;
-  height: 78px;
-  object-fit: contain;
+  width: 76px; height: 76px; object-fit: contain; pointer-events: none;
   filter: drop-shadow(0 6px 0 rgba(36, 24, 46, 0.28));
 }
-
 .prop-label {
   background: linear-gradient(180deg, #fffdf4 0%, #ffe6a8 100%);
   border: 2.5px solid var(--navy);
   border-radius: 999px;
   padding: 2px 12px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
-  color: var(--navy);
   box-shadow: 0 3px 0 var(--navy);
 }
 
-/* محطات الطبخ المرئية (بدون مربعات فارغة!) */
+/* المحطات التفاعلية */
 .station-obj {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  cursor: pointer;
+  touch-action: none;
   transition: transform 0.14s ease;
 }
 
-.station-obj:hover { transform: translateY(-4px); }
-.station-obj:active { transform: scale(0.97); }
+.station-obj.drop-target {
+  transform: translateY(-5px) scale(1.04);
+  filter: drop-shadow(0 0 16px rgba(255, 224, 92, 0.98));
+}
+
+.station-obj.drop-hover {
+  transform: translateY(-8px) scale(1.08);
+  filter: drop-shadow(0 0 22px rgba(92, 230, 133, 0.98));
+}
+
+.station-obj.wrong-shake {
+  animation: customerShake 0.38s ease;
+}
+
+.station-obj.can-drag-out {
+  cursor: grab;
+  filter: drop-shadow(0 0 14px rgba(92, 230, 133, 0.95));
+}
+
+.station-obj.swipe-active {
+  cursor: ew-resize;
+  filter: drop-shadow(0 0 16px rgba(255, 210, 63, 0.95));
+}
 
 .station-tag {
-  background: rgba(36, 24, 46, 0.85);
+  background: rgba(36, 24, 46, 0.86);
   color: #fff6d9;
   border: 2px solid #ffd23f;
   border-radius: 999px;
@@ -708,16 +615,27 @@ html, body {
   font-weight: 800;
   white-space: nowrap;
 }
+.station-obj.ready .station-tag { background: #27ae60; border-color: #fff; color: #fff; }
 
-.station-obj.ready .station-tag {
-  background: #27ae60;
-  border-color: #fff;
-  color: #fff;
+.swipe-guide {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffd23f;
+  color: var(--navy);
+  border: 2.5px solid var(--navy);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  z-index: 12;
+  display: none;
+  box-shadow: 0 3px 0 var(--navy);
+  animation: swipeWiggle 0.7s infinite alternate ease-in-out;
 }
-
-.station-obj.highlight {
-  filter: drop-shadow(0 0 14px rgba(255, 224, 92, 0.95));
-}
+.station-obj.swipe-active .swipe-guide { display: block; }
 
 .station-food-slot {
   position: relative;
@@ -725,140 +643,119 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 64px;
-  min-height: 64px;
+  min-width: 68px;
+  min-height: 68px;
+  pointer-events: none;
 }
 
 .station-food-slot img {
-  width: 68px;
-  height: 68px;
-  object-fit: contain;
+  width: 68px; height: 68px; object-fit: contain; pointer-events: none;
   filter: drop-shadow(0 4px 0 rgba(36, 24, 46, 0.3));
-  animation: popIn 0.25s ease;
+  animation: popIn 0.22s ease;
 }
 
-/* شريط التقدم فوق المحطة (يظهر فقط عند العمل أو الجاهزية) */
+/* تحوّل بصري واضح للمكوّن بعد التقطيع */
+.sliced-stack {
+  position: relative;
+  width: 78px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sliced-stack img {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+}
+.sliced-stack img:nth-child(1) { transform: translateX(-16px) rotate(-12deg); }
+.sliced-stack img:nth-child(2) { transform: translateX(0px) rotate(2deg); }
+.sliced-stack img:nth-child(3) { transform: translateX(16px) rotate(12deg); }
+
+/* طبقة فرد العسل الذهبي اللامعة على الخبز */
+.honey-glaze-layer {
+  position: absolute;
+  z-index: 6;
+  width: 84px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, rgba(255, 224, 72, 0.92) 0%, rgba(240, 152, 24, 0.85) 75%, rgba(200, 108, 12, 0.65) 100%);
+  border: 2.5px solid rgba(130, 62, 8, 0.6);
+  box-shadow: inset 0 4px 8px rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+/* شريط التقدم */
 .station-prog-wrap {
-  width: 112px;
+  width: 118px;
   height: 12px;
   background: #fff4d6;
   border: 2.5px solid var(--navy);
   border-radius: 999px;
   overflow: hidden;
   opacity: 0;
-  transform: scale(0.9);
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.15s ease;
 }
-
-.station-obj.working .station-prog-wrap,
-.station-obj.ready .station-prog-wrap {
-  opacity: 1;
-  transform: scale(1);
-}
+.station-obj.swipe-active .station-prog-wrap,
+.station-obj.working .station-prog-wrap { opacity: 1; }
 
 .station-prog-fill {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, #ff9f1c 0%, #37c768 100%);
-  transition: width 0.08s linear;
+  transition: width 0.12s ease;
 }
 
-/* 1. لوح التقطيع الكرتوني */
+/* لوح التقطيع */
 .board-visual {
   position: relative;
-  width: 152px;
-  height: 98px;
+  width: 152px; height: 98px;
   background: linear-gradient(180deg, #f3be78 0%, #d48d46 100%);
   border: 4px solid var(--navy);
   border-radius: 18px;
   box-shadow: 0 7px 0 #8c4f1d, 0 10px 0 var(--navy);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: visible;
+  display: flex; align-items: center; justify-content: center;
 }
-
 .board-stripes {
-  position: absolute;
-  inset: 6px;
-  border-radius: 11px;
+  position: absolute; inset: 6px; border-radius: 11px;
   background: repeating-linear-gradient(90deg, rgba(160, 88, 30, 0.18) 0 14px, transparent 14px 28px);
   pointer-events: none;
 }
-
 .board-knife {
-  position: absolute;
-  left: -8px;
-  top: -12px;
-  font-size: 34px;
-  transform: rotate(-22deg);
-  z-index: 6;
+  position: absolute; left: -6px; top: -12px; font-size: 34px;
+  transform: rotate(-22deg); z-index: 8; pointer-events: none;
   filter: drop-shadow(0 3px 0 rgba(36, 24, 46, 0.35));
-  transition: transform 0.15s ease;
+  transition: transform 0.1s ease;
 }
+.board-knife.chopping { transform: translate(34px, 24px) rotate(18deg) scale(1.15); }
 
-.obj-cutting.working .board-knife {
-  animation: knifeChop 0.22s infinite alternate ease-in-out;
-}
-
-/* 2. المقلاة الكرتونية مع اللهب والبخار */
-.pan-visual {
-  position: relative;
-  width: 156px;
-  height: 104px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
+/* المقلاة */
+.pan-visual { position: relative; width: 154px; height: 102px; display: flex; align-items: center; justify-content: center; }
 .pan-body {
-  position: relative;
-  width: 126px;
-  height: 82px;
-  border-radius: 50%;
+  position: relative; width: 124px; height: 80px; border-radius: 50%;
   background: radial-gradient(circle at 42% 38%, #4c5770 0%, #242b3d 75%, #161b28 100%);
-  border: 4px solid var(--navy);
-  box-shadow: 0 7px 0 #141824, inset 0 5px 10px rgba(255, 255, 255, 0.16);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 3;
+  border: 4px solid var(--navy); box-shadow: 0 7px 0 #141824;
+  display: flex; align-items: center; justify-content: center; z-index: 3;
 }
-
 .pan-handle {
-  position: absolute;
-  left: -14px;
-  top: 42px;
-  width: 56px;
-  height: 16px;
+  position: absolute; left: -14px; top: 40px; width: 54px; height: 15px;
   background: linear-gradient(180deg, #b8662c 0%, #7d3e14 100%);
-  border: 3.5px solid var(--navy);
-  border-radius: 999px;
-  transform: rotate(-16deg);
-  z-index: 2;
+  border: 3.5px solid var(--navy); border-radius: 999px; transform: rotate(-16deg); z-index: 2;
 }
-
-.stove-flames, .steam-puffs {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  display: none;
-}
-
+.stove-flames, .steam-puffs { position: absolute; inset: 0; pointer-events: none; display: none; }
 .station-obj.working .stove-flames,
-.station-obj.working .steam-puffs {
-  display: block;
-}
+.station-obj.working .steam-puffs,
+.station-obj.swipe-active .stove-flames,
+.station-obj.swipe-active .steam-puffs { display: block; }
 
 .flame {
-  position: absolute;
-  bottom: -2px;
-  width: 18px;
-  height: 26px;
+  position: absolute; bottom: -2px; width: 18px; height: 26px;
   border-radius: 50% 50% 35% 35%;
   background: radial-gradient(circle at 50% 70%, #fff499 0%, #ff8c1a 55%, #e83b26 100%);
-  border: 2.5px solid var(--navy);
-  z-index: 5;
+  border: 2.5px solid var(--navy); z-index: 5;
   animation: flicker 0.24s infinite alternate ease-in-out;
 }
 .flame.f1 { left: 42px; }
@@ -866,475 +763,214 @@ html, body {
 .flame.f3 { left: 94px; animation-delay: 0.16s; }
 
 .steam {
-  position: absolute;
-  top: -12px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  border: 2px solid rgba(36, 24, 46, 0.2);
-  z-index: 7;
+  position: absolute; top: -12px; width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9); border: 2px solid rgba(36, 24, 46, 0.2); z-index: 7;
   animation: steamRise 0.85s infinite ease-out;
 }
 .steam.s1 { left: 44px; }
 .steam.s2 { left: 70px; animation-delay: 0.28s; }
 .steam.s3 { left: 96px; animation-delay: 0.55s; }
 
-.obj-pan.working .station-food-slot img {
-  animation: sizzleHop 0.35s infinite alternate ease-in-out;
-}
-
-/* 3. الفرن الكرتوني */
+/* الفرن */
 .oven-visual {
-  position: relative;
-  width: 138px;
-  height: 108px;
+  position: relative; width: 136px; height: 106px;
   background: linear-gradient(180deg, #ff9955 0%, #df6230 100%);
-  border: 4px solid var(--navy);
-  border-radius: 16px;
-  box-shadow: 0 6px 0 var(--navy);
-  padding: 6px 8px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  border: 4px solid var(--navy); border-radius: 16px; box-shadow: 0 6px 0 var(--navy);
+  padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 5px;
 }
-
-.oven-knobs {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-.oven-knobs span {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff3d6;
-  border: 2.5px solid var(--navy);
-}
-
+.oven-knobs { display: flex; justify-content: center; gap: 12px; }
+.oven-knobs span { width: 12px; height: 12px; border-radius: 50%; background: #fff3d6; border: 2.5px solid var(--navy); }
 .oven-window {
-  flex: 1;
-  background: linear-gradient(180deg, #4b2d22 0%, #2d1811 100%);
-  border: 3.5px solid var(--navy);
-  border-radius: 10px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  transition: background 0.25s ease, box-shadow 0.25s ease;
+  flex: 1; background: linear-gradient(180deg, #4b2d22 0%, #2d1811 100%);
+  border: 3.5px solid var(--navy); border-radius: 10px;
+  position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
-
+.obj-oven.swipe-active .oven-window,
 .obj-oven.working .oven-window {
   background: radial-gradient(circle at 50% 60%, #ffe680 0%, #ff8c24 65%, #c93f16 100%);
-  box-shadow: inset 0 0 18px #fff5b8;
 }
-
 .oven-handle {
-  position: absolute;
-  top: 4px;
-  left: 16px;
-  right: 16px;
-  height: 6px;
-  border-radius: 999px;
-  background: #eef4fa;
-  border: 2px solid var(--navy);
+  position: absolute; top: 4px; left: 16px; right: 16px; height: 6px;
+  border-radius: 999px; background: #eef4fa; border: 2px solid var(--navy);
 }
 
-/* 4. طبق التقديم والوجبة النهائية */
-.plate-visual {
-  position: relative;
-  width: 164px;
-  height: 112px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.plate-visual.serving {
-  animation: serveFly 0.65s ease forwards;
-}
-
+/* طبق التقديم */
+.plate-visual { position: relative; width: 164px; height: 112px; display: flex; align-items: center; justify-content: center; }
+.plate-visual.serving { animation: serveFly 0.65s ease forwards; }
 .plate-mat {
-  position: absolute;
-  inset: 14px 4px 6px;
+  position: absolute; inset: 14px 4px 6px;
   background: repeating-linear-gradient(45deg, #e8483c 0 10px, #ff705c 10px 20px);
-  border: 3.5px solid var(--navy);
-  border-radius: 16px;
-  box-shadow: 0 5px 0 rgba(36, 24, 46, 0.25);
+  border: 3.5px solid var(--navy); border-radius: 16px;
 }
-
 .plate-ceramic {
-  position: relative;
-  z-index: 3;
-  width: 132px;
-  height: 84px;
-  border-radius: 50%;
+  position: relative; z-index: 3; width: 132px; height: 84px; border-radius: 50%;
   background: radial-gradient(circle at 48% 38%, #ffffff 0%, #e7f0f7 100%);
-  border: 4px solid var(--navy);
-  box-shadow: 0 5px 0 rgba(36, 24, 46, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border: 4px solid var(--navy); box-shadow: 0 5px 0 rgba(36, 24, 46, 0.25);
+  display: flex; align-items: center; justify-content: center;
 }
-
-.plate-gold-ring {
-  position: absolute;
-  inset: 8px;
-  border-radius: 50%;
-  border: 3px solid #f7c331;
-  pointer-events: none;
-}
-
+.plate-gold-ring { position: absolute; inset: 8px; border-radius: 50%; border: 3px solid #f7c331; pointer-events: none; }
 .plate-rays {
-  position: absolute;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
+  position: absolute; width: 152px; height: 152px; border-radius: 50%;
   background: repeating-conic-gradient(rgba(255, 224, 92, 0.55) 0 15deg, transparent 15deg 30deg);
-  display: none;
-  z-index: 1;
-  animation: spinRays 5s linear infinite;
+  display: none; z-index: 1; animation: spinRays 5s linear infinite;
 }
-
-.obj-plate.ready .plate-rays {
-  display: block;
-}
-
+.obj-plate.ready .plate-rays { display: block; }
 .obj-plate.ready .plate-slot img {
-  width: 96px;
-  height: 96px;
+  width: 96px; height: 96px;
   animation: dishHeroPop 0.5s ease forwards;
   filter: drop-shadow(0 0 14px rgba(255, 210, 63, 0.95)) drop-shadow(0 6px 0 rgba(36, 24, 46, 0.3));
 }
 
-/* ================= شريط أزرار التحكم الكبيرة ================= */
+/* ================= الشريط السفلي وزر تقديم ================= */
 .action-dock {
   background: linear-gradient(180deg, #8b471b 0%, #5e2c0e 100%);
   border-top: 4px solid var(--navy);
-  padding: 10px 16px 12px;
+  padding: 9px 18px 11px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 16px;
 }
 
-.cook-btn {
+.mini-hint {
+  color: #ffe8ad;
+  font-size: 15px;
+  font-weight: 800;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.mini-hint.show { opacity: 1; }
+
+.cook-btn.serve {
+  background: linear-gradient(180deg, #5ce685 0%, #27ae56 100%);
+  color: #fff;
   border: 3.5px solid var(--navy);
   border-radius: 16px;
   box-shadow: 0 5px 0 var(--navy), inset 0 3px 0 rgba(255, 255, 255, 0.35);
-  padding: 10px 22px;
+  padding: 9px 44px;
   font-family: 'Lalezar', sans-serif;
-  font-size: 23px;
-  font-weight: 400;
-  color: #fff;
+  font-size: 27px;
   cursor: pointer;
   line-height: 1.05;
-  transition: transform 0.1s ease, filter 0.15s ease;
-  white-space: nowrap;
+  transition: transform 0.1s ease, opacity 0.2s ease;
 }
-
-.cook-btn:hover { transform: translateY(-2px); }
-.cook-btn:active { transform: translateY(3px); }
-
-.cook-btn.chop  { background: linear-gradient(180deg, #ffd95c 0%, #f5a623 100%); color: var(--navy); }
-.cook-btn.cook  { background: linear-gradient(180deg, #ff8f4c 0%, #e8483c 100%); }
-.cook-btn.add   { background: linear-gradient(180deg, #ffba42 0%, #e87a24 100%); }
-.cook-btn.serve { background: linear-gradient(180deg, #5ce685 0%, #27ae56 100%); padding: 10px 30px; }
-
-.cook-btn.pulse-next {
-  animation: btnGlow 0.8s infinite alternate ease-in-out;
+.cook-btn.serve:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
 }
+.cook-btn.serve.pulse-next { animation: btnGlow 0.8s infinite alternate ease-in-out; }
+.cook-btn.serve:not(:disabled):active { transform: translateY(3px); }
 
-/* ================= التأثيرات الطائرة والإشعارات ================= */
-#fx-overlay {
+/* ================= شبح السحب + التأثيرات ================= */
+.drag-ghost {
   position: fixed;
-  inset: 0;
+  width: 78px; height: 78px;
   pointer-events: none;
-  z-index: 70;
-  overflow: hidden;
+  z-index: 100;
+  display: none;
+  transform: translate(-50%, -50%) scale(1.12);
+  filter: drop-shadow(0 10px 10px rgba(36, 24, 46, 0.38));
 }
+.drag-ghost.active { display: flex; align-items: center; justify-content: center; }
+.drag-ghost img { width: 74px; height: 74px; object-fit: contain; }
 
-.flying-food {
-  position: fixed;
-  width: 68px;
-  height: 68px;
-  object-fit: contain;
-  pointer-events: none;
-  z-index: 75;
-  filter: drop-shadow(0 6px 8px rgba(36, 24, 46, 0.35));
-  transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.32, 1), opacity 0.42s ease;
-}
-
+#fx-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden; }
 .confetti-star {
-  position: fixed;
-  font-size: 26px;
-  pointer-events: none;
-  animation: starBurst 0.9s ease-out forwards;
+  position: fixed; font-size: 24px; pointer-events: none;
+  animation: starBurst 0.85s ease-out forwards;
 }
 
 #toast-banner {
   position: fixed;
   left: 50%;
-  top: 96px;
+  top: 78px;
   transform: translateX(-50%) scale(0.9);
   background: linear-gradient(180deg, #ffe566 0%, #ffb72b 100%);
   color: var(--navy);
   border: 4px solid var(--navy);
   border-radius: 18px;
   box-shadow: 0 6px 0 var(--navy);
-  padding: 8px 22px;
+  padding: 7px 20px;
   font-family: 'Lalezar', sans-serif;
-  font-size: 26px;
-  z-index: 80;
+  font-size: 24px;
+  z-index: 85;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   white-space: nowrap;
 }
+#toast-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+#toast-banner.error { background: linear-gradient(180deg, #ff7a70 0%, #e03e32 100%); color: #fff; }
 
-#toast-banner.show {
-  opacity: 1;
-  transform: translateX(-50%) scale(1);
-}
-
-#toast-banner.error {
-  background: linear-gradient(180deg, #ff7a70 0%, #e03e32 100%);
-  color: #fff;
-}
-
-/* نافذة الإيقاف المؤقت */
 .modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(36, 24, 46, 0.72);
-  backdrop-filter: blur(3px);
-  z-index: 95;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  position: fixed; inset: 0; background: rgba(36, 24, 46, 0.72);
+  backdrop-filter: blur(3px); z-index: 95; display: none;
+  align-items: center; justify-content: center; padding: 16px;
 }
-
 .modal-backdrop.open { display: flex; }
-
 .pause-card {
   background: linear-gradient(180deg, #fffdf4 0%, #ffe6b3 100%);
-  border: 5px solid var(--navy);
-  border-radius: 24px;
-  box-shadow: 0 8px 0 var(--navy);
-  padding: 24px 28px;
-  width: min(390px, 92vw);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
+  border: 5px solid var(--navy); border-radius: 24px; box-shadow: 0 8px 0 var(--navy);
+  padding: 24px 28px; width: min(390px, 92vw); text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
+.pause-card h2 { font-family: 'Lalezar', sans-serif; font-size: 36px; color: #d94626; }
+.pause-card p { font-size: 15px; font-weight: 800; color: #5b3119; }
+.pause-btns { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 
-.pause-card h2 {
-  font-family: 'Lalezar', sans-serif;
-  font-size: 36px;
-  color: #d94626;
-}
+/* ================= Keyframes ================= */
+@keyframes gentleBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes neededPulse { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.08); } }
+@keyframes popIn { 0% { transform: scale(0.4); opacity: 0; } 75% { transform: scale(1.14); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes flicker { 0% { transform: scaleY(0.85); } 100% { transform: scaleY(1.22); } }
+@keyframes steamRise { 0% { transform: translateY(14px) scale(0.6); opacity: 0.9; } 100% { transform: translateY(-28px) scale(1.4); opacity: 0; } }
+@keyframes spinRays { to { transform: rotate(360deg); } }
+@keyframes dishHeroPop { 0% { transform: scale(0.7); } 65% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes serveFly { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(-110px, -160px) scale(0.6); opacity: 0; } }
+@keyframes btnGlow { 0% { box-shadow: 0 5px 0 var(--navy); } 100% { box-shadow: 0 0 22px rgba(255, 224, 92, 0.98), 0 5px 0 var(--navy); } }
+@keyframes chefCheer { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-10px); } }
+@keyframes customerHappy { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-14px) scale(1.06); } }
+@keyframes customerShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes walkStride { 0% { transform: translateY(0) rotate(-2deg); } 100% { transform: translateY(-8px) rotate(2deg); } }
+@keyframes comboPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes swipeWiggle { 0% { transform: translateX(-56%); } 100% { transform: translateX(-44%); } }
+@keyframes starBurst { 0% { transform: translate(0, 0) scale(0.6); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; } }
 
-.pause-card p {
-  font-size: 15px;
-  font-weight: 800;
-  color: #5b3119;
-}
-
-.pause-btns {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-/* ================= الحركات (Keyframes) ================= */
-@keyframes gentleBob {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-7px); }
-}
-
-@keyframes neededPulse {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50%      { transform: translateY(-6px) scale(1.08); }
-}
-
-@keyframes popIn {
-  0%   { transform: scale(0.4); opacity: 0; }
-  75%  { transform: scale(1.14); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-@keyframes knifeChop {
-  0%   { transform: translateY(-8px) rotate(-28deg); }
-  100% { transform: translateY(16px) rotate(14deg); }
-}
-
-@keyframes flicker {
-  0%   { transform: scaleY(0.85) scaleX(1.05); }
-  100% { transform: scaleY(1.22) scaleX(0.9); }
-}
-
-@keyframes steamRise {
-  0%   { transform: translateY(14px) scale(0.6); opacity: 0.9; }
-  100% { transform: translateY(-28px) scale(1.4); opacity: 0; }
-}
-
-@keyframes sizzleHop {
-  0%   { transform: translateY(0) rotate(-3deg); }
-  100% { transform: translateY(-6px) rotate(3deg); }
-}
-
-@keyframes spinRays {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes dishHeroPop {
-  0%   { transform: scale(0.7); }
-  65%  { transform: scale(1.15); }
-  100% { transform: scale(1); }
-}
-
-@keyframes serveFly {
-  0%   { transform: translate(0, 0) scale(1); opacity: 1; }
-  100% { transform: translate(-110px, -160px) scale(0.6); opacity: 0; }
-}
-
-@keyframes btnGlow {
-  0%   { box-shadow: 0 5px 0 var(--navy); }
-  100% { box-shadow: 0 0 20px rgba(255, 224, 92, 0.95), 0 5px 0 var(--navy); }
-}
-
-@keyframes chefCheer {
-  0%, 100% { transform: translateY(0); }
-  45%      { transform: translateY(-12px); }
-}
-
-@keyframes customerHappy {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.1); }
-}
-
-@keyframes customerShake {
-  0%, 100% { transform: translateX(0); }
-  25%      { transform: translateX(-7px); }
-  75%      { transform: translateX(7px); }
-}
-
-@keyframes comboPop {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.18); }
-}
-
-@keyframes starBurst {
-  0%   { transform: translate(0, 0) scale(0.6); opacity: 1; }
-  100% { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; }
-}
-
-/* ================= استجابة الجوال ================= */
-@media (max-width: 900px) {
-  .floating-hud {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 26px 8px 4px;
-    gap: 6px;
-  }
-  .hud-right {
-    justify-content: space-between;
-  }
-  .hud-chip {
-    padding: 3px 9px;
-    font-size: 13px;
-  }
-  .hud-pause-btn {
-    padding: 4px 10px;
-    font-size: 12px;
-  }
-  .order-card {
-    max-width: 100%;
-    min-width: 0;
-    padding: 6px 8px;
-  }
-  .order-customer-mini {
-    width: 64px;
-    height: 72px;
-  }
-  #customer-canvas {
-    width: 66px;
-    height: 70px;
-  }
-  .order-dish-big {
-    width: 44px;
-    height: 44px;
-  }
-  .order-dish-name {
-    font-size: 20px;
-  }
+/* ================= الجوال ================= */
+@media (max-width: 960px) {
+  .floating-hud { padding: 24px 8px 2px; gap: 6px; }
+  .hud-chip { padding: 3px 9px; font-size: 13px; }
+  .hud-pause-btn { padding: 4px 10px; font-size: 12px; }
+  .tutorial-pill { padding: 3px 8px; }
+  .tut-text { font-size: 12px; }
   .kitchen-backdrop {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
     padding: 0 8px;
-    gap: 6px;
-  }
-  .chef-spot {
-    display: none;
-  }
-  .shelves-area {
-    gap: 8px;
-    padding-bottom: 6px;
-  }
-  .wood-shelf {
-    padding: 0 6px 8px;
     gap: 4px;
   }
-  .shelf-item img {
-    width: 48px;
-    height: 48px;
-  }
-  .shelf-item .item-tag {
-    font-size: 11px;
-    padding: 0 7px;
-  }
-  .counter-top-surface {
-    flex-wrap: wrap;
-    padding: 8px 6px 6px;
-    gap: 8px;
-    min-height: 0;
-  }
-  .prop-img {
-    width: 52px;
-    height: 52px;
-  }
+  .chef-spot { display: none; }
+  .customer-stage-zone { order: -1; min-height: 142px; height: 142px; justify-content: flex-end; padding-left: 14px; }
+  .shop-arch-bg { width: 122px; height: 126px; left: 4px; }
+  #customer-canvas { width: 112px; height: 120px; }
+  .customer-actor { margin-left: 0; margin-right: auto; }
+  .order-bubble { width: 218px; top: 6px; right: 4px; left: auto; padding: 6px 8px; }
+  .bubble-dish-img { width: 38px; height: 38px; }
+  .bubble-dish-name { font-size: 18px; }
+  .shelf-item img { width: 46px; height: 46px; }
+  .shelf-item .item-tag { font-size: 11px; padding: 0 7px; }
+  .counter-top-surface { flex-wrap: wrap; padding: 8px 6px 6px; gap: 8px; min-height: 0; }
+  .prop-img { width: 52px; height: 52px; }
   .board-visual { width: 104px; height: 68px; }
-  .pan-visual   { width: 106px; height: 72px; }
-  .pan-body     { width: 88px; height: 58px; }
-  .oven-visual  { width: 96px; height: 74px; }
-  .plate-visual { width: 112px; height: 76px; }
-  .plate-ceramic { width: 92px; height: 60px; }
+  .pan-visual { width: 106px; height: 72px; }
+  .pan-body { width: 88px; height: 58px; }
+  .oven-visual { width: 96px; height: 74px; }
+  .plate-visual { width: 116px; height: 78px; }
+  .plate-ceramic { width: 94px; height: 62px; }
   .station-food-slot img { width: 46px; height: 46px; }
   .obj-plate.ready .plate-slot img { width: 64px; height: 64px; }
-  .kitchen-window {
-    display: none;
-  }
-  #toast-banner {
-    top: auto;
-    bottom: 72px;
-    font-size: 19px;
-    padding: 6px 14px;
-    max-width: 94vw;
-    white-space: normal;
-    text-align: center;
-  }
-  .action-dock {
-    padding: 7px 6px 9px;
-    gap: 5px;
-  }
-  .cook-btn {
-    flex: 1;
-    font-size: 15px;
-    padding: 8px 4px;
-  }
+  .action-dock { padding: 7px 10px 9px; }
+  .cook-btn.serve { font-size: 22px; padding: 7px 28px; }
+  #toast-banner { top: auto; bottom: 68px; font-size: 18px; max-width: 92vw; white-space: normal; text-align: center; }
 }
