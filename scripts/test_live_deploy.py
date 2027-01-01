@@ -5,7 +5,10 @@ URL = "https://abdu1279.github.io/wonder-shop/"
 ART = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/50d20186-c5ed-44ab-9574-3bd37537b4f5"
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
+    browser = p.chromium.launch(
+        headless=True,
+        args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl"],
+    )
     context = browser.new_context(viewport={"width": 1280, "height": 720}, ignore_https_errors=True)
     page = context.new_page()
     errors, failed = [], []

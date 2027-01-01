@@ -419,6 +419,67 @@ html, body {
   gap: 6px;
 }
 
+/* ================= SHARED 3D STUDIO CANVAS OVERLAY ================= */
+#kitchen-3d-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.preview-3d-card {
+  background: radial-gradient(circle at 50% 45%, #fff9e8 0%, #f1d39a 100%);
+  border-bottom: 3px solid var(--navy);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.preview-3d-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.preview-tag {
+  background: #ffd24c;
+  color: var(--navy);
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.preview-name {
+  font-family: 'Lalezar', sans-serif;
+  font-size: 16px;
+  color: var(--navy);
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slot-3d {
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  border: 2.5px solid rgba(22, 32, 64, 0.25);
+  background: radial-gradient(circle at 50% 35%, rgba(255, 250, 236, 0.72) 0%, rgba(235, 198, 138, 0.35) 100%);
+  box-shadow: inset 0 4px 12px rgba(22, 32, 64, 0.14);
+}
+
+.preview-3d-slot {
+  height: 122px;
+}
+
 /* LEFT: CHEF PANEL */
 .chef-stage {
   flex: 1;
@@ -429,7 +490,7 @@ html, body {
   justify-content: flex-end;
   background: radial-gradient(circle at 50% 35%, #fff7e0 0%, #f3d69d 100%);
   overflow: hidden;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
 }
 
 .chef-stage::after {
@@ -438,29 +499,29 @@ html, body {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 22px;
+  height: 18px;
   background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-dark) 100%);
   border-top: 3px solid var(--navy);
   z-index: 3;
 }
 
 #chef-canvas {
-  width: 190px;
-  height: 205px;
+  width: 175px;
+  height: 186px;
   position: relative;
   z-index: 2;
 }
 
 .chef-bubble {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
+  top: 6px;
+  left: 8px;
+  right: 8px;
   background: #ffffff;
   border: 2.5px solid var(--navy);
-  border-radius: 12px;
-  padding: 6px 8px;
-  font-size: 13px;
+  border-radius: 11px;
+  padding: 4px 7px;
+  font-size: 12px;
   font-weight: 800;
   text-align: center;
   box-shadow: 0 3px 0 rgba(22, 32, 64, 0.25);
@@ -613,94 +674,36 @@ html, body {
 .station-body {
   flex: 1;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   position: relative;
-  min-height: 58px;
-}
-
-/* Station visual props */
-.station-prop-bg {
-  position: absolute;
-  inset: 4px 12px;
-  border-radius: 12px;
-  pointer-events: none;
-}
-
-.station-cutting .station-prop-bg {
-  background: repeating-linear-gradient(90deg, #d79c5f 0 14px, #c98c4d 14px 28px);
-  border: 3px solid var(--navy);
-  opacity: 0.45;
-}
-
-.station-pan .station-prop-bg {
-  width: 96px;
-  height: 56px;
-  inset: auto;
-  border-radius: 50%;
-  background: radial-gradient(circle at 45% 40%, #4d5870 0%, #242b3d 100%);
-  border: 3.5px solid var(--navy);
-}
-
-.station-oven .station-prop-bg {
-  background: linear-gradient(180deg, #523b32 0%, #2f201a 100%);
-  border: 3.5px solid var(--navy);
-  box-shadow: inset 0 0 18px rgba(255, 130, 30, 0.35);
-}
-
-.station-oven.working .station-prop-bg {
-  background: linear-gradient(180deg, #ff9933 0%, #d94e1f 100%);
-  box-shadow: inset 0 0 24px #fff2a6;
-}
-
-.station-plate .station-prop-bg {
-  width: 112px;
-  height: 58px;
-  inset: auto;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #dce8f2 100%);
-  border: 3.5px solid var(--navy);
+  min-height: 76px;
+  margin: 4px 0;
 }
 
 .station-items {
-  position: relative;
-  z-index: 3;
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.station-item-img {
-  width: 54px;
-  height: 54px;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 0 rgba(22, 32, 64, 0.3));
-  animation: popIn 0.22s ease;
-}
-
-.station-plate .station-item-img {
-  width: 46px;
-  height: 46px;
-}
-
-.station-plate.serving-anim .station-items,
-.station-plate.serving-anim .station-prop-bg {
-  animation: plateServeSlide 0.55s ease forwards;
+  pointer-events: none;
+  max-width: 92%;
 }
 
 .station-hint {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
-  color: rgba(22, 32, 64, 0.65);
-  z-index: 3;
-  text-align: center;
-}
-
-.station-oven .station-hint {
-  color: #ffe6b8;
-  text-shadow: 0 1px 2px #162040;
+  color: var(--navy);
+  background: rgba(255, 250, 236, 0.9);
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  padding: 1px 10px;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(22, 32, 64, 0.25);
 }
 
 /* Progress bar at bottom of each station */

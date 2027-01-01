@@ -4,10 +4,23 @@
 import { CHEF_CHARACTER, CHARACTERS } from './game/characters.js';
 import { initCharacterAssets, drawCharacter } from './game/characterRenderer.js';
 import { INGREDIENTS, RECIPES, UPGRADES, STATION_META } from './game/recipes.js';
+import { Kitchen3DRenderer } from './game/kitchen3d.js';
 
 // ================= مراجع العناصر =================
 const startScreen = document.getElementById('start-screen');
 const btnStart = document.getElementById('btn-start');
+const kitchen3dCanvas = document.getElementById('kitchen-3d-canvas');
+const preview3dTag = document.getElementById('preview-3d-tag');
+const preview3dName = document.getElementById('preview-3d-name');
+
+const kitchen3d = new Kitchen3DRenderer(kitchen3dCanvas);
+kitchen3d.registerSlots({
+  cutting: document.getElementById('slot-3d-cutting'),
+  pan: document.getElementById('slot-3d-pan'),
+  oven: document.getElementById('slot-3d-oven'),
+  plate: document.getElementById('slot-3d-plate'),
+  preview: document.getElementById('slot-3d-preview'),
+});
 
 const orderDishImg = document.getElementById('order-dish-img');
 const orderDishName = document.getElementById('order-dish-name');
@@ -509,6 +522,15 @@ function renderIngredientTray() {
 }
 
 function renderStationsUI() {
+  // تحديث عنوان معاينة المكوّن ثلاثي الأبعاد
+  if (state.selectedIngredient && INGREDIENTS[state.selectedIngredient]) {
+    preview3dTag.textContent = 'معاينة المكوّن';
+    preview3dName.textContent = INGREDIENTS[state.selectedIngredient].name;
+  } else if (state.currentRecipe) {
+    preview3dTag.textContent = 'الطبق المطلوب';
+    preview3dName.textContent = state.currentRecipe.name;
+  }
+
   for (const key of ['cutting', 'pan', 'oven']) {
     const st = state.stations[key];
     const el = document.getElementById(`station-${key}`);
@@ -520,34 +542,21 @@ function renderStationsUI() {
     el.classList.toggle('drop-hint', Boolean(state.selectedIngredient) && st.status === 'empty');
 
     statusEl.className = 'station-status';
-    const renderKey = `${st.status}:${st.item || ''}`;
     if (st.status === 'empty') {
       statusEl.textContent = 'فارغ';
-      if (itemsEl.dataset.rendered !== renderKey) {
-        const hintMap = { cutting: 'اسحب أو انقر للتقطيع', pan: 'اسحب أو انقر للطبخ', oven: 'اسحب أو انقر للخَبز' };
-        itemsEl.innerHTML = `<span class="station-hint">${hintMap[key]}</span>`;
-        itemsEl.dataset.rendered = renderKey;
-      }
+      const hintMap = { cutting: 'اسحب أو انقر للتقطيع', pan: 'اسحب أو انقر للطبخ', oven: 'اسحب أو انقر للخَبز' };
+      itemsEl.innerHTML = `<span class="station-hint">${hintMap[key]}</span>`;
     } else if (st.status === 'loaded') {
       statusEl.textContent = `انقر ${STATION_META[key].action}`;
-      if (itemsEl.dataset.rendered !== renderKey) {
-        itemsEl.innerHTML = `<img class="station-item-img" src="${INGREDIENTS[st.item].img}" alt="${INGREDIENTS[st.item].name}" />`;
-        itemsEl.dataset.rendered = renderKey;
-      }
+      itemsEl.innerHTML = `<span class="station-hint">${INGREDIENTS[st.item].name}</span>`;
     } else if (st.status === 'working') {
       statusEl.innerHTML = `<bdi dir="ltr">${Math.round(st.progress * 100)}%</bdi>`;
       statusEl.classList.add('working');
-      if (itemsEl.dataset.rendered !== `item:${st.item}`) {
-        itemsEl.innerHTML = `<img class="station-item-img" src="${INGREDIENTS[st.item].img}" alt="${INGREDIENTS[st.item].name}" />`;
-        itemsEl.dataset.rendered = `item:${st.item}`;
-      }
+      itemsEl.innerHTML = `<span class="station-hint">${INGREDIENTS[st.item].name}</span>`;
     } else if (st.status === 'ready') {
       statusEl.textContent = 'جاهز! انقر';
       statusEl.classList.add('ready');
-      if (itemsEl.dataset.rendered !== `item:${st.item}`) {
-        itemsEl.innerHTML = `<img class="station-item-img" src="${INGREDIENTS[st.item].img}" alt="${INGREDIENTS[st.item].name}" />`;
-        itemsEl.dataset.rendered = `item:${st.item}`;
-      }
+      itemsEl.innerHTML = `<span class="station-hint">${INGREDIENTS[st.item].name} — جاهز</span>`;
     }
 
     progEl.style.width = `${Math.round(st.progress * 100)}%`;
@@ -570,13 +579,12 @@ function renderStationsUI() {
   plateProg.style.width = `${Math.round((doneCount / totalReq) * 100)}%`;
 
   if (complete && state.currentRecipe) {
-    plateItems.innerHTML = `<img class="station-item-img" style="width:62px;height:62px;" src="${state.currentRecipe.resultImg}" alt="${state.currentRecipe.name}" />`;
+    plateItems.innerHTML = `<span class="station-hint">${state.currentRecipe.name} — جاهز!</span>`;
   } else if (plate.items.length === 0) {
     plateItems.innerHTML = `<span class="station-hint">جمّع الوجبة هنا</span>`;
   } else {
-    plateItems.innerHTML = plate.items
-      .map((p) => `<img class="station-item-img" src="${INGREDIENTS[p.ingredient].img}" alt="${INGREDIENTS[p.ingredient].name}" />`)
-      .join('');
+    const names = plate.items.map((p) => INGREDIENTS[p.ingredient].name).join(' + ');
+    plateItems.innerHTML = `<span class="station-hint">${names}</span>`;
   }
 }
 
@@ -831,11 +839,15 @@ function tick(now) {
     time: t + 0.8,
     outlineWidth: 5.5,
   });
+
+  // 5. تصيير المحطات ثلاثية الأبعاد ومعاينة المكوّن المختار
+  kitchen3d.render(state, isOrderComplete(), t);
 }
 
 // ================= التشغيل =================
 window.__COOKING_GAME__ = {
   state,
+  kitchen3d,
   placeIngredientOnStation,
   startStationWork,
   moveStationItemToPlate,
@@ -848,7 +860,10 @@ window.__COOKING_GAME__ = {
 async function init() {
   loadSave();
   updateStatsUI();
-  await initCharacterAssets([CHEF_CHARACTER, ...CHARACTERS]);
+  await Promise.all([
+    initCharacterAssets([CHEF_CHARACTER, ...CHARACTERS]),
+    kitchen3d.preloadModels(),
+  ]);
   startNextOrder(true);
   window.__COOKING_READY__ = true;
   requestAnimationFrame(tick);

@@ -66,16 +66,23 @@
 
     <!-- ساحة المطبخ: الشيف | الكاونتر والمحطات | الزبون والطلب -->
     <main class="stage">
-      <!-- الشيف -->
+      <!-- الشيف + معاينة ثلاثية الأبعاد للمكوّن المختار -->
       <aside class="side-card chef-panel">
         <div class="side-header">الشيف كريم</div>
+        <div class="preview-3d-card" id="preview-3d-box">
+          <div class="preview-3d-head">
+            <span id="preview-3d-tag" class="preview-tag">الطبق المطلوب</span>
+            <span id="preview-3d-name" class="preview-name">بانكيك بالعسل</span>
+          </div>
+          <div class="slot-3d preview-3d-slot" id="slot-3d-preview"></div>
+        </div>
         <div class="chef-stage">
           <div id="chef-bubble" class="chef-bubble">اختر أو اسحب المكونات!</div>
           <canvas id="chef-canvas" width="380" height="400"></canvas>
         </div>
       </aside>
 
-      <!-- الكاونتر الرئيسي في الوسط مع 4 محطات -->
+      <!-- الكاونتر الرئيسي في الوسط مع 4 محطات ثلاثية الأبعاد -->
       <section class="kitchen-center" aria-label="كاونتر المطبخ">
         <div class="kitchen-wall">
           <div class="wall-shelf" aria-hidden="true">
@@ -89,15 +96,14 @@
         </div>
 
         <div class="counter-surface">
-          <!-- محطة 1: لوح التقطيع -->
+          <!-- محطة 1: لوح التقطيع 3D -->
           <div class="station station-cutting" id="station-cutting" data-station="cutting">
             <div class="station-head">
               <span class="station-title">لوح التقطيع</span>
               <span class="station-status" id="status-cutting">فارغ</span>
             </div>
             <div class="station-body">
-              <div class="station-prop-bg"></div>
-              <div class="fx-layer"><span class="chop-knife">🔪</span></div>
+              <div class="slot-3d" id="slot-3d-cutting"></div>
               <div class="station-items" id="items-cutting">
                 <span class="station-hint">اسحب أو انقر للتقطيع</span>
               </div>
@@ -105,22 +111,14 @@
             <div class="progress-track"><div class="progress-fill" id="prog-cutting"></div></div>
           </div>
 
-          <!-- محطة 2: المقلاة -->
+          <!-- محطة 2: المقلاة 3D -->
           <div class="station station-pan" id="station-pan" data-station="pan">
             <div class="station-head">
               <span class="station-title">المقلاة</span>
               <span class="station-status" id="status-pan">فارغ</span>
             </div>
             <div class="station-body">
-              <div class="station-prop-bg"></div>
-              <div class="fx-layer">
-                <span class="flame f1"></span>
-                <span class="flame f2"></span>
-                <span class="flame f3"></span>
-                <span class="steam s1"></span>
-                <span class="steam s2"></span>
-                <span class="steam s3"></span>
-              </div>
+              <div class="slot-3d" id="slot-3d-pan"></div>
               <div class="station-items" id="items-pan">
                 <span class="station-hint">اسحب أو انقر للطبخ</span>
               </div>
@@ -128,19 +126,14 @@
             <div class="progress-track"><div class="progress-fill" id="prog-pan"></div></div>
           </div>
 
-          <!-- محطة 3: الفرن الساخن -->
+          <!-- محطة 3: الفرن الساخن 3D -->
           <div class="station station-oven" id="station-oven" data-station="oven">
             <div class="station-head">
               <span class="station-title">الفرن الساخن</span>
               <span class="station-status" id="status-oven">فارغ</span>
             </div>
             <div class="station-body">
-              <div class="station-prop-bg"></div>
-              <div class="fx-layer">
-                <span class="steam s1"></span>
-                <span class="steam s2"></span>
-                <span class="steam s3"></span>
-              </div>
+              <div class="slot-3d" id="slot-3d-oven"></div>
               <div class="station-items" id="items-oven">
                 <span class="station-hint">اسحب أو انقر للخَبز</span>
               </div>
@@ -148,14 +141,14 @@
             <div class="progress-track"><div class="progress-fill" id="prog-oven"></div></div>
           </div>
 
-          <!-- محطة 4: طبق التقديم -->
+          <!-- محطة 4: طبق التقديم 3D -->
           <div class="station station-plate" id="station-plate" data-station="plate">
             <div class="station-head">
               <span class="station-title">طبق التقديم</span>
               <span class="station-status" id="status-plate"><bdi dir="ltr">0/2</bdi></span>
             </div>
             <div class="station-body">
-              <div class="station-prop-bg"></div>
+              <div class="slot-3d" id="slot-3d-plate"></div>
               <div class="station-items" id="items-plate">
                 <span class="station-hint">جمّع الوجبة هنا</span>
               </div>
@@ -192,6 +185,9 @@
       </div>
     </footer>
   </div>
+
+  <!-- طبقة العرض ثلاثي الأبعاد للمحطات ومعاينة المكوّن -->
+  <canvas id="kitchen-3d-canvas" aria-hidden="true"></canvas>
 
   <!-- إشعار المكافآت -->
   <div id="reward-popup"></div>
