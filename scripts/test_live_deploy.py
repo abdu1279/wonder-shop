@@ -22,7 +22,7 @@ def drag_from_to(page, src_sel, dst_sel):
     page.mouse.move((sx + dx) / 2, (sy + dy) / 2, steps=8)
     page.mouse.move(dx, dy, steps=8)
     page.mouse.up()
-    page.wait_for_timeout(120)
+    page.wait_for_timeout(130)
 
 
 def swipe_across(page, selector, strokes=5):
@@ -39,10 +39,32 @@ def swipe_across(page, selector, strokes=5):
     page.wait_for_timeout(150)
 
 
+def prepare_active_recipe(page):
+    """Execute all interactive drag/swipe steps for the currently selected customer's recipe."""
+    steps = page.evaluate("""() => {
+        const g = window.__COOKING_GAME__;
+        const sel = g.state.customers.find(c => c.uid === g.state.selectedCustomerUid);
+        return sel.recipe.steps;
+    }""")
+    for idx, step in enumerate(steps):
+        stype = step["type"]
+        if stype == "drag_to_station":
+            drag_from_to(page, f'#table-ingredients [data-ingredient="{step["ingredient"]}"]', f'#station-{step["target"]}')
+            assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == idx + 1, f"Step {idx} drag_to_station failed: {step}"
+        elif stype == "swipe_station":
+            swipe_across(page, f'#station-{step["station"]}', strokes=step["swipesNeeded"] + 1)
+            assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == idx + 1, f"Step {idx} swipe_station failed: {step}"
+        elif stype == "drag_station_to_plate":
+            drag_from_to(page, f'#station-{step["from"]}', "#station-plate")
+            assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == idx + 1, f"Step {idx} drag_station_to_plate failed: {step}"
+        elif stype == "serve":
+            assert not page.locator("#btn-serve").is_disabled(), "Serve button should be enabled after all steps!"
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
 
-    # 1) Desktop test: full interactive recipe loop
+    # 1) Desktop test: 3-customer scenario + table ingredients + select customer 2 + wrong dish check + customer 4 walk-in
     context = browser.new_context(viewport={"width": 1280, "height": 720}, ignore_https_errors=True)
     page = context.new_page()
     errors, failed = [], []
@@ -54,91 +76,98 @@ with sync_playwright() as p:
     assert resp.status == 200, f"HTTP {resp.status}"
     page.wait_for_function("window.__COOKING_READY__ === true", timeout=20000)
 
-    # Start cooking
+    # Start cooking -> starts with 1 customer
     page.locator("#btn-start").click()
-
-    # Wait for customer #1 to physically walk in and show order bubble
     page.wait_for_function(
-        "window.__COOKING_GAME__.state.customerPhase === 'waiting'",
+        "window.__COOKING_GAME__.state.customers.length === 1 && window.__COOKING_GAME__.state.customers[0].phase === 'waiting'",
         timeout=5000,
     )
-    assert page.locator("#order-bubble").evaluate("el => el.classList.contains('visible')"), "Order bubble not visible after walk-in"
-    assert not page.locator("#tutorial-pill").evaluate("el => el.classList.contains('hidden')"), "Tutorial pill should be visible on Recipe #1"
-    assert "تخطي الشرح" in page.locator("#btn-skip-tutorial").inner_text()
 
-    # Check Arabic-only UI & no "فارغ"
+    # Verify all 8 main ingredients are directly on the cooking table (#table-ingredients)
+    table_ings = page.locator("#table-ingredients [data-ingredient]").count()
+    assert table_ings == 8, f"Expected 8 draggable ingredients on cooking table, got {table_ings}"
+
+    # Verify Arabic-only UI & no "فارغ"
     text = page.locator("#kitchen-scene").inner_text()
     assert "فارغ" not in text, "Found forbidden 'فارغ' text"
     latin = re.findall(r"[A-Za-z]+", text)
     assert len(latin) == 0, f"Found unexpected English text: {latin}"
-    assert "عسل مع خبز" in text, "Expected recipe 'عسل مع خبز' in order bubble"
 
-    # Clicking bread without dragging must NOT advance step
-    page.locator('#shelf-top [data-ingredient="bread"]').click()
+    # Spawn 3 different random customers (and verify cap prevents > 3 even if 100 requested!)
+    page.evaluate("window.__COOKING_GAME__.spawnQueue(100)")
+    page.wait_for_function(
+        "window.__COOKING_GAME__.state.customers.length === 3 && window.__COOKING_GAME__.state.customers.every(c => c.phase === 'waiting')",
+        timeout=5000,
+    )
+
+    # Verify 3 distinct random characters AND 3 distinct recipes!
+    info = page.evaluate("""() => window.__COOKING_GAME__.state.customers.map(c => ({
+        uid: c.uid, slot: c.slot, charId: c.character.id, name: c.name, recipeId: c.recipe.id, recipeName: c.recipe.name
+    }))""")
+    assert len(info) == 3, f"Expected 3 customers, got {len(info)}"
+    assert len({c["charId"] for c in info}) == 3, f"Duplicate customer characters found: {info}"
+    assert len({c["recipeId"] for c in info}) == 3, f"Duplicate customer recipes found: {info}"
+
+    # Select Customer 2 first (slot 1)
+    cust2 = [c for c in info if c["slot"] == 1][0]
+    page.locator('.order-card[data-slot="1"]').click()
     page.wait_for_timeout(120)
-    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 0, "Clicking bread alone should NOT advance step!"
-    assert page.locator("#btn-serve").is_disabled(), "Serve button must be disabled before preparation!"
-
-    # Dropping bread on WRONG station (#station-pan) must trigger mistake & NOT advance
-    drag_from_to(page, '#shelf-top [data-ingredient="bread"]', "#station-pan")
-    assert page.evaluate("window.__COOKING_GAME__.state.mistakes") == 1, "Wrong drop should increment mistakes"
-    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 0, "Wrong drop should not advance step"
-
-    # Step 1: Drag bread -> cutting board
-    drag_from_to(page, '#shelf-top [data-ingredient="bread"]', "#station-cutting")
-    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 1, "Bread drag to cutting board failed"
+    assert page.evaluate("window.__COOKING_GAME__.state.selectedCustomerUid") == cust2["uid"], "Customer 2 was not selected!"
+    assert page.locator('.order-card[data-slot="1"]').evaluate("el => el.classList.contains('selected')")
+    assert page.locator('.customer-actor[data-slot="1"]').evaluate("el => el.classList.contains('selected')")
 
     if SAVE_SHOTS:
-        page.screenshot(path=os.path.join(ART_DIR, "interactive_desktop.png"))
+        page.screenshot(path=os.path.join(ART_DIR, "queue3_desktop.png"))
 
-    # Step 2: Swipe across cutting board to slice bread
-    swipe_across(page, "#station-cutting", strokes=5)
-    assert page.evaluate("window.__COOKING_GAME__.state.stations.cutting.sliced === true"), "Bread slicing did not complete"
-    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 2, "Step did not advance after slicing"
+    # Clicking an ingredient alone must NOT advance step
+    page.locator('#table-ingredients [data-ingredient="bread"]').click()
+    page.wait_for_timeout(100)
+    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 0, "Click alone should not advance step!"
 
-    # Step 3: Drag sliced bread from cutting board -> plate
-    drag_from_to(page, "#station-cutting", "#station-plate")
-    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 3, "Dragging sliced bread to plate failed"
+    # Prepare Customer 2's exact dish using real drag & swipe steps!
+    prepare_active_recipe(page)
 
-    # Step 4: Drag honey -> plate
-    drag_from_to(page, "#prop-honey", "#station-plate")
-    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 4, "Dragging honey to plate failed"
-
-    # Step 5: Swipe across plate to spread honey
-    swipe_across(page, "#station-plate", strokes=5)
-    assert page.evaluate("window.__COOKING_GAME__.state.stations.plate.finished === true"), "Honey spreading did not finish dish"
-    assert page.evaluate("window.__COOKING_GAME__.state.stepIndex") == 5, "Step did not advance to serve"
-    assert not page.locator("#btn-serve").is_disabled(), "Serve button should be enabled after all steps"
-
-    if SAVE_SHOTS:
-        page.screenshot(path=os.path.join(ART_DIR, "interactive_desktop_ready.png"))
-
-    # Step 6: Click تقديم
+    # Test wrong-dish penalty: switch to Customer 1 and try serving Customer 2's dish
+    c1_time_before = page.evaluate("window.__COOKING_GAME__.state.customers.find(c => c.slot === 0).timeLeft")
+    page.locator('.order-card[data-slot="0"]').click()
+    page.wait_for_timeout(100)
     page.locator("#btn-serve").click()
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(150)
+    c1_time_after = page.evaluate("window.__COOKING_GAME__.state.customers.find(c => c.slot === 0).timeLeft")
+    assert c1_time_after < c1_time_before - 10, f"Wrong dish should reduce patience! before={c1_time_before}, after={c1_time_after}"
+
+    # Now select Customer 2 and serve their correct dish!
+    page.locator('.order-card[data-slot="1"]').click()
+    page.wait_for_timeout(100)
+    page.locator("#btn-serve").click()
+    page.wait_for_timeout(250)
 
     coins = int(page.locator("#coins-val").text_content())
     stars = int(page.locator("#stars-val").text_content())
-    combo = page.locator("#combo-val").text_content()
-    reaction = page.evaluate("window.__COOKING_GAME__.state.customerReaction")
-    assert coins > 0 and stars > 0 and combo == "×2", f"Unexpected rewards: coins={coins}, stars={stars}, combo={combo}"
-    assert reaction == "happy", f"Expected happy customer reaction, got {reaction}"
+    assert coins > 0 and stars > 0, f"Expected coins/stars reward, got coins={coins}, stars={stars}"
 
-    # Wait for customer #1 to walk away and customer #2 to walk in
+    # Wait for Customer 2 to walk away and Customer 4 (uid >= 4) to walk into slot 1!
     page.wait_for_function(
-        "window.__COOKING_GAME__.state.orderIndex === 2 && window.__COOKING_GAME__.state.customerPhase === 'waiting'",
+        """() => {
+            const cs = window.__COOKING_GAME__.state.customers;
+            return cs.length === 3 && cs.some(c => c.uid >= 4 && c.phase === 'waiting');
+        }""",
         timeout=6000,
     )
-    # Tutorial must NEVER reappear on Recipe #2
-    assert page.evaluate("window.__COOKING_GAME__.state.tutorialActive === false"), "Tutorial should be permanently off after Recipe #1"
-    assert page.locator("#tutorial-pill").evaluate("el => el.classList.contains('hidden')"), "Tutorial pill reappeared on Recipe #2!"
+    after_info = page.evaluate("""() => window.__COOKING_GAME__.state.customers.map(c => ({
+        uid: c.uid, slot: c.slot, charId: c.character.id, name: c.name, recipeId: c.recipe.id
+    }))""")
+    assert len(after_info) == 3, f"Queue must stay capped at 3! got {len(after_info)}"
+    assert len({c["charId"] for c in after_info}) == 3, f"Duplicate characters after Customer 4 joined: {after_info}"
+    assert page.evaluate("window.__COOKING_GAME__.state.tutorialActive === false"), "Tutorial must stay hidden after first completed recipe!"
+    assert page.locator("#tutorial-pill").evaluate("el => el.classList.contains('hidden')")
 
-    print(f"DESKTOP LOOP VERIFIED! coins={coins}, stars={stars}, combo={combo}, next_recipe={page.evaluate('window.__COOKING_GAME__.state.recipe.name')}")
+    print(f"DESKTOP 3-CUSTOMER SCENARIO VERIFIED! Served Customer 2 ({cust2['name']} - {cust2['recipeName']}), coins={coins}, stars={stars}, Customer 4 joined!")
     assert len(errors) == 0, f"Desktop console errors: {errors}"
     assert len(failed) == 0, f"Desktop failed requests: {failed}"
     context.close()
 
-    # 2) Skip tutorial test + Mobile viewport test (390x844)
+    # 2) Mobile viewport test (390x844) with 3 active customers
     m_context = browser.new_context(viewport={"width": 390, "height": 844}, ignore_https_errors=True, has_touch=True)
     m_page = m_context.new_page()
     m_errors, m_failed = [], []
@@ -149,25 +178,23 @@ with sync_playwright() as p:
     m_page.goto(URL, wait_until="networkidle", timeout=30000)
     m_page.wait_for_function("window.__COOKING_READY__ === true", timeout=20000)
     m_page.locator("#btn-start").click()
-    m_page.wait_for_function("window.__COOKING_GAME__.state.customerPhase === 'waiting'", timeout=5000)
+    m_page.wait_for_function("window.__COOKING_GAME__.state.customers.length === 1", timeout=5000)
+    m_page.evaluate("window.__COOKING_GAME__.spawnQueue(3)")
+    m_page.wait_for_function(
+        "window.__COOKING_GAME__.state.customers.length === 3 && window.__COOKING_GAME__.state.customers.every(c => c.phase === 'waiting')",
+        timeout=5000,
+    )
 
-    # Check skip tutorial button works
-    m_page.locator("#btn-skip-tutorial").click()
-    m_page.wait_for_timeout(100)
-    assert m_page.evaluate("window.__COOKING_GAME__.state.tutorialActive === false"), "Skip tutorial button did not disable tutorial"
-    assert m_page.locator("#tutorial-pill").evaluate("el => el.classList.contains('hidden')"), "Tutorial pill did not hide after skip"
-
-    # Check zero horizontal overflow on mobile
     overflow = m_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
-    assert not overflow, "Horizontal overflow detected on mobile viewport!"
+    assert not overflow, "Horizontal overflow detected on mobile viewport with 3 customers!"
 
     if SAVE_SHOTS:
-        m_page.screenshot(path=os.path.join(ART_DIR, "interactive_mobile.png"))
+        m_page.screenshot(path=os.path.join(ART_DIR, "queue3_mobile.png"))
 
     assert len(m_errors) == 0, f"Mobile console errors: {m_errors}"
     assert len(m_failed) == 0, f"Mobile failed requests: {m_failed}"
-    print("MOBILE & SKIP TUTORIAL VERIFIED! Zero overflow, zero errors.")
+    print("MOBILE 3-CUSTOMER LAYOUT VERIFIED! Zero overflow, zero errors.")
     m_context.close()
     browser.close()
 
-print("ALL INTERACTIVE COOKING TESTS PASSED 100%!")
+print("ALL 3-CUSTOMER RANDOM QUEUE & TABLE COOKING TESTS PASSED 100%!")

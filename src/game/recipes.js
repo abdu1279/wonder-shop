@@ -209,4 +209,57 @@ export const RECIPES = [
       },
     ],
   },
+  {
+    id: 'mushroom_egg',
+    name: 'بيض مقلي بالفطر',
+    resultImg: './assets/sprites/food/egg.png',
+    reqIcons: ['mushroom', 'egg'],
+    reward: 85,
+    timeLimit: 66,
+    steps: [
+      {
+        type: 'drag_to_station',
+        ingredient: 'mushroom',
+        target: 'cutting',
+        hint: 'اسحب الفطر إلى لوح التقطيع',
+      },
+      {
+        type: 'swipe_station',
+        station: 'cutting',
+        mode: 'slice',
+        swipesNeeded: 4,
+        hint: 'قطّع الفطر بالمسح!',
+      },
+      {
+        type: 'drag_station_to_plate',
+        from: 'cutting',
+        target: 'plate',
+        hint: 'اسحب الفطر المقطّع إلى الطبق',
+      },
+      {
+        type: 'drag_to_station',
+        ingredient: 'egg',
+        target: 'pan',
+        hint: 'اسحب البيض إلى المقلاة',
+      },
+      {
+        type: 'swipe_station',
+        station: 'pan',
+        mode: 'cook',
+        swipesNeeded: 4,
+        hint: 'قلّب البيض على النار!',
+      },
+      {
+        type: 'drag_station_to_plate',
+        from: 'pan',
+        target: 'plate',
+        hint: 'اسحب البيض المقلي إلى الطبق',
+      },
+      {
+        type: 'serve',
+        hint: 'اضغط «تقديم»!',
+      },
+    ],
+  },
 ];
+

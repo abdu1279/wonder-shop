@@ -23,7 +23,7 @@
         <img src="./assets/sprites/food/burger-cheese.png" alt="" />
       </div>
       <h1 class="start-title">دكان العجايب</h1>
-      <p class="start-sub">اسحب المكونات، قطّع وافرد العسل بيدك، وقدّم أشهى الأطباق للزبائن!</p>
+      <p class="start-sub">اختر الزبون، اسحب المكونات من الطاولة، قطّع واطبخ بيدك وقدّم الأطباق بسرعة!</p>
       <button id="btn-start" class="btn-start-cook" type="button">ابدأ الطبخ</button>
     </div>
   </div>
@@ -32,12 +32,13 @@
   <div id="kitchen-scene">
     <div class="cafe-awning" aria-hidden="true"></div>
 
-    <!-- الشريط العلوي الخفيف: العملات، النجوم، الكومبو، إيقاف مؤقت -->
+    <!-- الشريط العلوي الخفيف -->
     <header class="floating-hud">
       <div class="hud-right">
         <div class="hud-chip coins">🪙 <bdi id="coins-val" dir="ltr">0</bdi></div>
         <div class="hud-chip stars">⭐ <bdi id="stars-val" dir="ltr">0</bdi></div>
         <div class="hud-chip combo" id="combo-chip">🔥 كومبو <bdi id="combo-val" dir="ltr">×1</bdi></div>
+        <div class="hud-chip level" id="level-chip">المستوى <bdi id="level-val" dir="ltr">1</bdi></div>
         <button id="btn-pause" class="hud-pause-btn" type="button">إيقاف مؤقت</button>
       </div>
 
@@ -49,20 +50,17 @@
       </div>
     </header>
 
-    <!-- منطقة الدكان والمطبخ: الزبون يدخل أمام الكاونتر + أرفف المكونات + الشيف -->
+    <!-- بطاقات طلبات الزبائن (1 إلى 3 بطاقات ملونة قابلة للاختيار) -->
+    <section class="order-cards-bar" id="order-cards-bar" aria-label="طلبات الزبائن"></section>
+
+    <!-- منطقة الزبائن أمام الكاونتر + رف ديكور علوي + الشيف -->
     <section class="kitchen-backdrop">
-      <!-- الشيف كريم خلف الجانب الأيمن من الكاونتر -->
+      <!-- الشيف كريم خلف الجانب الأيمن -->
       <div class="chef-spot" id="chef-spot">
         <canvas id="chef-canvas" width="380" height="400"></canvas>
       </div>
 
-      <!-- أرفف المكونات القابلة للسحب -->
-      <div class="shelves-area" aria-label="أرفف المكونات">
-        <div class="wood-shelf" id="shelf-top"></div>
-        <div class="wood-shelf" id="shelf-mid"></div>
-      </div>
-
-      <!-- مدخل الدكان والزبون يمشي ويقف أمام الكاونتر مع فقاعة الطلب -->
+      <!-- طابور الزبائن المرئي أمام الكاونتر (بحد أقصى 3 زبائن) -->
       <div class="customer-stage-zone" id="customer-stage-zone">
         <div class="shop-arch-bg" aria-hidden="true">
           <div class="arch-sky">
@@ -72,40 +70,28 @@
           <div class="arch-street"></div>
         </div>
 
-        <!-- فقاعة طلب الزبون تظهر فور وصوله أمام الكاونتر -->
-        <div class="order-bubble" id="order-bubble">
-          <div class="bubble-top">
-            <img id="order-dish-img" class="bubble-dish-img" src="./assets/sprites/food/pancakes.png" alt="عسل مع خبز" />
-            <div class="bubble-titles">
-              <div id="order-dish-name" class="bubble-dish-name">عسل مع خبز</div>
-              <div id="order-req-list" class="bubble-req-list"></div>
-            </div>
-          </div>
-          <div id="customer-reaction-line" class="bubble-line"></div>
-          <div class="bubble-timer">
-            <div class="bubble-timer-track"><div id="timer-fill" class="bubble-timer-fill"></div></div>
-            <span class="bubble-timer-txt"><bdi id="timer-text" dir="ltr">65</bdi> ث</span>
-          </div>
+        <!-- رف ديكور علوي للتخزين والزينة فقط -->
+        <div class="decor-shelf" aria-hidden="true">
+          <span class="decor-prop">🪴</span>
+          <span class="decor-prop">🫖</span>
+          <span class="decor-prop">🧂</span>
+          <span class="decor-prop">🏮</span>
+          <span class="decor-prop">🫙</span>
         </div>
 
-        <!-- شخصية الزبون المتحركة (تمشي للدخول وتقف أمام الكاونتر وتمشي عند المغادرة) -->
-        <div class="customer-actor walking-out" id="customer-actor">
-          <span class="actor-name-pill" id="customer-name">أم سلمى</span>
-          <canvas id="customer-canvas" width="380" height="400"></canvas>
-        </div>
+        <!-- طابور الزبائن النشطين أمام الكاونتر -->
+        <div class="customer-queue" id="customer-queue" aria-label="طابور الزبائن"></div>
       </div>
     </section>
 
-    <!-- الكاونتر الخشبي الرئيسي في الوسط -->
-    <main class="counter-area" aria-label="كاونتر الطبخ">
-      <div class="counter-top-surface">
-        <!-- 1. برطمان العسل (قابل للسحب!) -->
-        <div class="kitchen-prop prop-honey draggable-source" id="prop-honey" data-ingredient="honey">
-          <img class="prop-img" src="./assets/sprites/food/honey.png" alt="عسل" draggable="false" />
-          <span class="prop-label">عسل</span>
-        </div>
+    <!-- الكاونتر وطاولة الطبخ الرئيسية في الوسط -->
+    <main class="counter-area" aria-label="طاولة الطبخ">
+      <!-- صف المكونات مباشرة على طاولة الطبخ (كبيرة وقابلة للسحب مباشرة للمحطات) -->
+      <div class="table-ingredients" id="table-ingredients" aria-label="مكونات الطاولة"></div>
 
-        <!-- 2. لوح التقطيع (سحب + مسح للتقطيع!) -->
+      <!-- محطات الطبخ على الكاونتر -->
+      <div class="counter-top-surface">
+        <!-- 1. لوح التقطيع -->
         <div class="station-obj obj-cutting" id="station-cutting" data-station="cutting">
           <div class="board-visual">
             <div class="board-stripes"></div>
@@ -119,7 +105,7 @@
           <span class="station-tag" id="tag-cutting">لوح التقطيع</span>
         </div>
 
-        <!-- 3. المقلاة (سحب + تقليب بالمسح مع نار وبخار!) -->
+        <!-- 2. المقلاة -->
         <div class="station-obj obj-pan" id="station-pan" data-station="pan">
           <div class="pan-visual">
             <div class="swipe-guide" id="guide-pan">↔ قلّب على النار</div>
@@ -144,7 +130,7 @@
           <span class="station-tag" id="tag-pan">المقلاة</span>
         </div>
 
-        <!-- 4. الفرن (سحب + تحميص بالمسح!) -->
+        <!-- 3. الفرن -->
         <div class="station-obj obj-oven" id="station-oven" data-station="oven">
           <div class="oven-visual">
             <div class="swipe-guide" id="guide-oven">↔ حمّص بالفرن</div>
@@ -164,7 +150,7 @@
           <span class="station-tag" id="tag-oven">الفرن</span>
         </div>
 
-        <!-- 5. طبق التقديم (استقبال المكونات + فرد العسل بالمسح + الطبق النهائي!) -->
+        <!-- 4. طبق التقديم -->
         <div class="station-obj obj-plate" id="station-plate" data-station="plate">
           <div class="plate-visual" id="plate-visual">
             <div class="swipe-guide" id="guide-plate">↔ افرد العسل</div>
@@ -183,9 +169,10 @@
         </div>
       </div>
 
-      <!-- الشريط السفلي: زر «تقديم» (يتفعّل فقط بعد إكمال كل خطوات التحضير) -->
+      <!-- الشريط السفلي: زر إفراغ الطاولة عند الحاجة + زر تقديم -->
       <footer class="action-dock">
         <div id="mini-hint" class="mini-hint"></div>
+        <button id="btn-clear-table" class="cook-btn clear hidden" type="button">🔄 تفريغ</button>
         <button id="btn-serve" class="cook-btn serve" type="button" disabled>🍽️ تقديم</button>
       </footer>
     </main>

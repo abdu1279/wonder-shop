@@ -1,141 +1,131 @@
-// دكان العجايب — لعبة الطبخ التفاعلية (سحب وإفلات + تقطيع بالمسح + فرد العسل + دخول ومغادرة الزبائن)
-
-import { CHEF_CHARACTER, CHARACTERS } from './game/characters.js';
-import { initCharacterAssets, drawCharacter } from './game/characterRenderer.js';
+import { CHARACTERS, CHEF_CHARACTER, CUSTOMER_DIALOGUES, EXTRA_ARABIC_NAMES } from './game/characters.js';
+import { drawCharacter, initCharacterAssets } from './game/characterRenderer.js';
 import { INGREDIENTS, RECIPES } from './game/recipes.js';
 import {
+  playErrorSound,
+  playPickupSound,
+  playSizzleSound,
   playSliceSound,
   playSpreadSound,
-  playSizzleSound,
-  playPickupSound,
-  playErrorSound,
   playSuccessChime,
 } from './game/sfx.js';
 
-// ================= مراجع العناصر =================
+const MAX_CUSTOMERS = 3;
+const SLOT_COLORS = ['#ff7a2f', '#1fa6a6', '#8c52ff'];
+
+// ================= عناصر DOM =================
 const startScreen = document.getElementById('start-screen');
 const btnStart = document.getElementById('btn-start');
+const btnPause = document.getElementById('btn-pause');
+const btnContinue = document.getElementById('btn-continue');
+const btnRestart = document.getElementById('btn-restart');
+const modalPause = document.getElementById('modal-pause');
 
 const coinsVal = document.getElementById('coins-val');
 const starsVal = document.getElementById('stars-val');
-const comboChip = document.getElementById('combo-chip');
 const comboVal = document.getElementById('combo-val');
-const btnPause = document.getElementById('btn-pause');
+const comboChip = document.getElementById('combo-chip');
+const levelVal = document.getElementById('level-val');
 
 const tutorialPill = document.getElementById('tutorial-pill');
 const tutorialText = document.getElementById('tutorial-text');
 const btnSkipTutorial = document.getElementById('btn-skip-tutorial');
 
-const customerActor = document.getElementById('customer-actor');
-const customerCanvas = document.getElementById('customer-canvas');
-const customerCtx = customerCanvas.getContext('2d');
-const customerNameEl = document.getElementById('customer-name');
-const orderBubble = document.getElementById('order-bubble');
-const orderDishImg = document.getElementById('order-dish-img');
-const orderDishName = document.getElementById('order-dish-name');
-const orderReqList = document.getElementById('order-req-list');
-const customerReactionLine = document.getElementById('customer-reaction-line');
-const timerFill = document.getElementById('timer-fill');
-const timerText = document.getElementById('timer-text');
+const orderCardsBar = document.getElementById('order-cards-bar');
+const customerQueueEl = document.getElementById('customer-queue');
+const tableIngredientsEl = document.getElementById('table-ingredients');
 
 const chefSpot = document.getElementById('chef-spot');
 const chefCanvas = document.getElementById('chef-canvas');
 const chefCtx = chefCanvas.getContext('2d');
 
-const shelfTop = document.getElementById('shelf-top');
-const shelfMid = document.getElementById('shelf-mid');
-const propHoney = document.getElementById('prop-honey');
-const knifeAnim = document.getElementById('knife-anim');
-const honeyGlaze = document.getElementById('honey-glaze');
-
 const btnServe = document.getElementById('btn-serve');
+const btnClearTable = document.getElementById('btn-clear-table');
 const miniHint = document.getElementById('mini-hint');
 const dragGhost = document.getElementById('drag-ghost');
 const fxOverlay = document.getElementById('fx-overlay');
 const toastBanner = document.getElementById('toast-banner');
 
-const modalPause = document.getElementById('modal-pause');
-const btnContinue = document.getElementById('btn-continue');
-const btnRestart = document.getElementById('btn-restart');
+const knifeAnim = document.getElementById('knife-anim');
+const honeyGlaze = document.getElementById('honey-glaze');
+
+const STATION_KEYS = ['cutting', 'pan', 'oven', 'plate'];
 
 // ================= حالة اللعبة =================
 const state = {
   started: false,
   paused: false,
-  tutorialActive: true, // يظهر فقط في الوصفة الأولى أو حتى الضغط على «تخطي الشرح»
-
   coins: 0,
   stars: 0,
   combo: 1,
-  orderIndex: 0,
-  customerIndex: 0,
-  mistakes: 0,
+  level: 1,
+  servedCount: 0,
+  maxSlotsUnlocked: 1,
+  nextCustomerUid: 1,
+  lastCharacterId: null,
+  tutorialActive: true,
 
-  recipe: RECIPES[0],
-  customer: CHARACTERS[0],
-  customerPhase: 'entering', // entering | waiting | reacting | leaving
-  customerReaction: null,    // 'happy' | 'angry' | null
+  // طابور الزبائن النشطين (بحد أقصى 3 زبائن)
+  customers: [],
+  selectedCustomerUid: null,
 
+  // حالة التحضير الحالية على طاولة الطبخ
+  preparedRecipeId: null,
   stepIndex: 0,
   swipeCount: 0,
-
-  // المحتوى المرئي لكل محطة: { id, img, sliced?, cooked?, honeyed?, finished? }
+  mistakes: 0,
   stations: {
     cutting: null,
     pan: null,
     oven: null,
     plate: null,
   },
-
-  timeLeft: 65,
-  timeMax: 65,
 };
 
-// ================= بناء أرفف المكونات القابلة للسحب =================
-function buildShelves() {
-  const topIds = ['bread', 'cheese', 'egg', 'apple'];
-  const midIds = ['burger', 'croissant', 'mushroom'];
+// مراجع DOM + Canvas لكل زبون نشط
+const customerDomMap = new Map();
 
-  const makeShelfEl = (id) => {
+// ================= بناء مكونات طاولة الطبخ مباشرة على الكاونتر =================
+function buildTableIngredients() {
+  tableIngredientsEl.innerHTML = '';
+  const order = ['bread', 'honey', 'cheese', 'egg', 'apple', 'croissant', 'burger', 'mushroom'];
+  for (const id of order) {
     const ing = INGREDIENTS[id];
-    const el = document.createElement('div');
-    el.className = 'shelf-item draggable-source';
-    el.dataset.ingredient = id;
-    el.innerHTML = `<img src="${ing.img}" alt="${ing.name}" draggable="false" /><span class="item-tag">${ing.name}</span>`;
-    return el;
-  };
-
-  shelfTop.innerHTML = '';
-  topIds.forEach((id) => shelfTop.appendChild(makeShelfEl(id)));
-  shelfMid.innerHTML = '';
-  midIds.forEach((id) => shelfMid.appendChild(makeShelfEl(id)));
+    const item = document.createElement('div');
+    item.className = 'table-item draggable-source';
+    item.dataset.ingredient = id;
+    item.innerHTML = `
+      <img src="${ing.img}" alt="${ing.name}" draggable="false" />
+      <span class="item-tag">${ing.name}</span>
+    `;
+    tableIngredientsEl.appendChild(item);
+  }
 }
 
-// ================= الإشعارات والجزئيات =================
+// ================= مساعدات صوتية وبصرية =================
 let toastTimer = 0;
-function showToast(html, isError = false) {
-  toastBanner.innerHTML = html;
-  toastBanner.classList.toggle('error', isError);
-  toastBanner.classList.add('show');
-  toastTimer = 1.9;
+function showToast(msg, isError = false) {
+  toastBanner.innerHTML = msg;
+  toastBanner.className = isError ? 'show error' : 'show';
+  toastTimer = 2.0;
 }
 
 let hintTimer = 0;
-function showMiniHint(text) {
-  miniHint.textContent = text;
+function showMiniHint(msg) {
+  miniHint.textContent = msg;
   miniHint.classList.add('show');
-  hintTimer = 2.2;
+  hintTimer = 2.4;
 }
 
-function spawnParticles(x, y, icons, count = 6) {
+function spawnParticles(x, y, symbols, count = 6) {
   for (let i = 0; i < count; i++) {
     const el = document.createElement('span');
     el.className = 'confetti-star';
-    el.textContent = icons[i % icons.length];
-    const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
-    const dist = 42 + Math.random() * 55;
+    el.textContent = symbols[i % symbols.length];
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
+    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    const dist = 42 + Math.random() * 58;
     el.style.setProperty('--dx', `${Math.round(Math.cos(ang) * dist)}px`);
     el.style.setProperty('--dy', `${Math.round(Math.sin(ang) * dist - 28)}px`);
     fxOverlay.appendChild(el);
@@ -149,77 +139,296 @@ function cheerChef() {
   chefSpot.classList.add('cheer');
 }
 
-// ================= نظام دخول ومغادرة الزبائن =================
-function getCurrentStep() {
-  return state.recipe?.steps[state.stepIndex] || null;
+function randItem(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
 }
 
-function spawnNextCustomer(forcedRecipe = null) {
-  const recipe = forcedRecipe || RECIPES[state.orderIndex % RECIPES.length];
-  const customer = CHARACTERS[state.customerIndex % CHARACTERS.length];
-  state.orderIndex++;
-  state.customerIndex++;
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
 
-  state.recipe = recipe;
-  state.customer = customer;
+// ================= إدارة الزبائن العشوائيين والطابور (حتى 3 زبائن) =================
+function getTargetSlotCount() {
+  if (state.servedCount >= 4) return Math.min(MAX_CUSTOMERS, Math.max(state.maxSlotsUnlocked, 3));
+  if (state.servedCount >= 2) return Math.min(MAX_CUSTOMERS, Math.max(state.maxSlotsUnlocked, 2));
+  return Math.min(MAX_CUSTOMERS, state.maxSlotsUnlocked);
+}
+
+function getSelectedCustomer() {
+  return state.customers.find((c) => c.uid === state.selectedCustomerUid) || null;
+}
+
+function getActiveRecipe() {
+  if (state.preparedRecipeId) {
+    return RECIPES.find((r) => r.id === state.preparedRecipeId) || null;
+  }
+  return getSelectedCustomer()?.recipe || null;
+}
+
+function getCurrentStep() {
+  const rec = getActiveRecipe();
+  return rec?.steps[state.stepIndex] || null;
+}
+
+function isCounterEmpty() {
+  return STATION_KEYS.every((k) => state.stations[k] === null);
+}
+
+function clearCounterStations() {
+  state.preparedRecipeId = null;
   state.stepIndex = 0;
   state.swipeCount = 0;
   state.mistakes = 0;
-  state.timeMax = recipe.timeLimit;
-  state.timeLeft = recipe.timeLimit;
-  state.customerReaction = null;
-  state.customerPhase = 'entering';
   state.stations = { cutting: null, pan: null, oven: null, plate: null };
+  honeyGlaze.style.transform = 'scale(0)';
+  honeyGlaze.style.opacity = '0';
+}
 
-  // إخفاء الفقاعة ووضع الزبون خارج المدخل قبل المشي للدخول
-  orderBubble.classList.remove('visible');
-  customerActor.classList.remove('react-happy', 'react-angry');
-  customerActor.classList.add('walking-out');
+function pickRandomCharacter() {
+  const activeIds = new Set(state.customers.map((c) => c.character.id));
+  let pool = CHARACTERS.filter((ch) => !activeIds.has(ch.id) && ch.id !== state.lastCharacterId);
+  if (pool.length === 0) {
+    pool = CHARACTERS.filter((ch) => !activeIds.has(ch.id));
+  }
+  const chosen = randItem(pool);
+  state.lastCharacterId = chosen.id;
+  return chosen;
+}
 
-  customerNameEl.textContent = customer.nameAr;
-  orderDishImg.src = recipe.resultImg;
-  orderDishImg.alt = recipe.name;
-  orderDishName.textContent = recipe.name;
-  customerReactionLine.textContent = `«${customer.lineAr}»`;
+function pickRandomRecipe(forceFirstTutorial = false) {
+  if (forceFirstTutorial) return RECIPES[0];
+  const activeRecipeIds = new Set(state.customers.map((c) => c.recipe.id));
+  const pool = RECIPES.filter((r) => !activeRecipeIds.has(r.id));
+  return randItem(pool.length > 0 ? pool : RECIPES);
+}
 
-  // الشرح يظهر فقط في الوصفة الأولى (ما لم يضغط اللاعب «تخطي الشرح»)
-  if (state.orderIndex > 1) {
-    state.tutorialActive = false;
+function pickRandomName(character) {
+  const activeNames = new Set(state.customers.map((c) => c.name));
+  // نُبقي اسم الشخصية غالباً للتنوع الطبيعي، وننوّع من الأسماء الإضافية أحياناً
+  if (!activeNames.has(character.nameAr) && Math.random() < 0.65) {
+    return character.nameAr;
+  }
+  const pool = EXTRA_ARABIC_NAMES.filter((n) => !activeNames.has(n));
+  return pool.length > 0 ? randItem(pool) : character.nameAr;
+}
+
+function pickRandomDialogue(character) {
+  const pool = [character.lineAr, ...CUSTOMER_DIALOGUES];
+  return randItem(pool);
+}
+
+function findFreeSlot() {
+  const used = new Set(state.customers.map((c) => c.slot));
+  for (let s = 0; s < MAX_CUSTOMERS; s++) {
+    if (!used.has(s)) return s;
+  }
+  return -1;
+}
+
+function selectCustomer(uid) {
+  const cust = state.customers.find((c) => c.uid === uid && c.phase !== 'leaving' && !c.served);
+  if (!cust) return;
+  state.selectedCustomerUid = cust.uid;
+  playPickupSound();
+  syncUI();
+}
+
+function ensureSelectedCustomer() {
+  const cur = getSelectedCustomer();
+  if (cur && cur.phase !== 'leaving' && !cur.served) return;
+  const next = state.customers.find((c) => c.phase !== 'leaving' && !c.served) || null;
+  state.selectedCustomerUid = next ? next.uid : null;
+}
+
+function createCustomerDom(cust) {
+  const slotColor = SLOT_COLORS[cust.slot % SLOT_COLORS.length];
+
+  // 1. بطاقة الطلب الملونة في الأعلى
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'order-card';
+  card.dataset.uid = String(cust.uid);
+  card.dataset.slot = String(cust.slot);
+  card.style.setProperty('--slot-color', slotColor);
+  card.innerHTML = `
+    <span class="card-badge">${cust.slot + 1}</span>
+    <div class="card-head">
+      <img class="card-dish-img" src="${cust.recipe.resultImg}" alt="${cust.recipe.name}" />
+      <div class="card-meta">
+        <div class="card-dish-name">${cust.recipe.name}</div>
+        <div class="card-cust-name">${cust.name}</div>
+      </div>
+    </div>
+    <div class="card-reqs"></div>
+    <div class="card-dialogue">«${cust.dialogue}»</div>
+    <div class="card-timer">
+      <div class="card-timer-track"><div class="card-timer-fill"></div></div>
+      <span class="card-timer-txt"><bdi dir="ltr">${Math.ceil(cust.timeLeft)}</bdi> ث</span>
+    </div>
+  `;
+  card.addEventListener('click', () => selectCustomer(cust.uid));
+  orderCardsBar.appendChild(card);
+
+  // 2. شخصية الزبون الواقفة في الطابور أمام الكاونتر
+  const actor = document.createElement('div');
+  actor.className = 'customer-actor walking-out';
+  actor.dataset.uid = String(cust.uid);
+  actor.dataset.slot = String(cust.slot);
+  actor.style.setProperty('--slot-color', slotColor);
+  actor.innerHTML = `
+    <div class="actor-header">
+      <span class="actor-badge">${cust.slot + 1}</span>
+      <span class="actor-name-pill">${cust.name}</span>
+    </div>
+    <div class="actor-reaction-tag"></div>
+    <canvas width="320" height="340"></canvas>
+  `;
+  actor.addEventListener('click', () => selectCustomer(cust.uid));
+  customerQueueEl.appendChild(actor);
+
+  const canvas = actor.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const timerFill = card.querySelector('.card-timer-fill');
+  const timerTxt = card.querySelector('.card-timer-txt bdi');
+  const reqsEl = card.querySelector('.card-reqs');
+  const reactionTag = actor.querySelector('.actor-reaction-tag');
+
+  customerDomMap.set(cust.uid, {
+    card,
+    actor,
+    canvas,
+    ctx,
+    timerFill,
+    timerTxt,
+    reqsEl,
+    reactionTag,
+  });
+
+  // ترتيب العناصر حسب رقم الخانة (0، 1، 2)
+  sortQueueDom();
+}
+
+function sortQueueDom() {
+  const sorted = [...state.customers].sort((a, b) => a.slot - b.slot);
+  for (const c of sorted) {
+    const dom = customerDomMap.get(c.uid);
+    if (!dom) continue;
+    orderCardsBar.appendChild(dom.card);
+    customerQueueEl.appendChild(dom.actor);
+  }
+}
+
+function removeCustomerDom(uid) {
+  const dom = customerDomMap.get(uid);
+  if (!dom) return;
+  dom.card.remove();
+  dom.actor.remove();
+  customerDomMap.delete(uid);
+}
+
+function spawnCustomerInSlot(forceFirstTutorial = false, forcedRecipe = null) {
+  if (state.customers.length >= MAX_CUSTOMERS) return null;
+  const slot = findFreeSlot();
+  if (slot === -1) return null;
+
+  const character = pickRandomCharacter();
+  const recipe = forcedRecipe || pickRandomRecipe(forceFirstTutorial);
+  const name = pickRandomName(character);
+  const dialogue = pickRandomDialogue(character);
+  const timeMax = Math.max(48, recipe.timeLimit + randInt(-6, 12));
+
+  const cust = {
+    uid: state.nextCustomerUid++,
+    slot,
+    character,
+    name,
+    dialogue,
+    recipe,
+    timeMax,
+    timeLeft: timeMax,
+    phase: 'entering',
+    reaction: null,
+    served: false,
+    blinkOffset: Math.random() * 6,
+  };
+
+  state.customers.push(cust);
+  createCustomerDom(cust);
+
+  if (state.selectedCustomerUid === null) {
+    state.selectedCustomerUid = cust.uid;
   }
 
   syncUI();
 
-  // بدء حركة المشي الفعلي لدخول الزبون أمام الكاونتر
+  // حركة دخول الزبون مشياً إلى مكانه في الطابور
+  const dom = customerDomMap.get(cust.uid);
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      customerActor.classList.remove('walking-out');
-      customerActor.classList.add('walking-in');
+      if (!dom) return;
+      dom.actor.classList.remove('walking-out');
+      dom.actor.classList.add('walking-in');
       setTimeout(() => {
-        customerActor.classList.remove('walking-in');
-        state.customerPhase = 'waiting';
-        orderBubble.classList.add('visible');
+        if (!state.customers.includes(cust)) return;
+        dom.actor.classList.remove('walking-in');
+        cust.phase = 'waiting';
         syncUI();
-      }, 820);
+      }, 720);
     });
   });
+
+  return cust;
 }
 
-function customerWalkAway() {
-  state.customerPhase = 'leaving';
-  orderBubble.classList.remove('visible');
-  customerActor.classList.remove('react-happy', 'react-angry');
-  customerActor.classList.add('walking-in', 'walking-out');
+function refillQueue(staggerMs = 260) {
+  const target = getTargetSlotCount();
+  const needed = Math.max(0, target - state.customers.length);
+  for (let i = 0; i < needed; i++) {
+    const delay = i * staggerMs;
+    if (delay === 0) {
+      spawnCustomerInSlot(state.servedCount === 0 && state.customers.length === 0);
+    } else {
+      setTimeout(() => {
+        if (!state.started) return;
+        if (state.customers.length < getTargetSlotCount()) {
+          spawnCustomerInSlot(false);
+        }
+      }, delay);
+    }
+  }
+}
+
+function customerWalkAway(cust) {
+  if (!state.customers.includes(cust)) return;
+  cust.phase = 'leaving';
+  const dom = customerDomMap.get(cust.uid);
+  if (dom) {
+    dom.actor.classList.remove('react-happy', 'react-angry');
+    dom.actor.classList.add('walking-in', 'walking-out');
+    dom.card.classList.add('leaving');
+  }
+
   setTimeout(() => {
-    customerActor.classList.remove('walking-in');
-    spawnNextCustomer();
-  }, 850);
+    state.customers = state.customers.filter((c) => c.uid !== cust.uid);
+    removeCustomerDom(cust.uid);
+    ensureSelectedCustomer();
+    syncUI();
+
+    // دخول زبون جديد عشوائي تلقائياً بعد مغادرة الزبون
+    setTimeout(() => {
+      if (state.started) {
+        refillQueue(220);
+      }
+    }, 280);
+  }, 750);
 }
 
 // ================= نظام السحب والإفلات (Pointer Events للكمبيوتر والجوال) =================
-let dragData = null; // { kind: 'ingredient'|'station', id, fromStation?, img, startX, startY, moved }
+let dragData = null;
 
 function startDrag(e, payload) {
-  if (!state.started || state.paused || state.customerPhase !== 'waiting') return;
+  const sel = getSelectedCustomer();
+  if (!state.started || state.paused || !sel || sel.phase !== 'waiting') return;
   dragData = {
     ...payload,
     startX: e.clientX,
@@ -244,49 +453,75 @@ function getStationAtPoint(x, y) {
 }
 
 function handleDrop(targetStation, x, y) {
+  const sel = getSelectedCustomer();
+  if (!sel || sel.phase !== 'waiting') return;
+
+  // قفل الوصفة النشطة عند بدء أول خطوة تحضير على الطاولة
+  if (!state.preparedRecipeId) {
+    state.preparedRecipeId = sel.recipe.id;
+  }
+
   const step = getCurrentStep();
   if (!step || !targetStation) return;
 
-  // 1. سحب مكوّن من الرف أو الكاونتر إلى محطة
+  // 1. سحب مكوّن من الطاولة إلى محطة
   if (dragData.kind === 'ingredient') {
     if (step.type === 'drag_to_station' && step.ingredient === dragData.id && step.target === targetStation) {
       const ing = INGREDIENTS[dragData.id];
       if (targetStation === 'plate' && state.stations.plate) {
-        // إضافة العسل أو الجبن فوق الطبق الموجود
-        state.stations.plate = { ...state.stations.plate, topping: dragData.id };
+        state.stations.plate.topping = ing.id;
+        state.stations.plate.toppingImg = ing.img;
+        if (ing.id === 'honey') {
+          honeyGlaze.style.transform = 'scale(0.32)';
+          honeyGlaze.style.opacity = '0.78';
+        }
       } else {
-        state.stations[targetStation] = { id: dragData.id, img: ing.img, sliced: false, cooked: false };
+        state.stations[targetStation] = {
+          id: ing.id,
+          img: ing.img,
+          sliced: false,
+          cooked: false,
+          finished: false,
+        };
       }
       state.stepIndex++;
       state.swipeCount = 0;
       spawnParticles(x, y, ['✨', '⭐'], 5);
       playPickupSound();
-      cheerChef();
       syncUI();
       return;
     }
 
-    // إفلات في مكان خاطئ أو مكوّن خاطئ -> خطأ واضح + هزّة + خصم كومبو
-    registerMistake(targetStation, 'مكان أو مكوّن خاطئ!');
+    // إذا كان الكاونتر فارغاً وأخطأ اللاعب في أول خطوة، نعيد تحرير preparedRecipeId
+    if (isCounterEmpty()) {
+      state.preparedRecipeId = null;
+    }
+    registerMistake(targetStation, 'مكان خاطئ! اسحب المكوّن إلى المحطة المضيئة.');
     return;
   }
 
-  // 2. سحب المكوّن المجهّز من المحطة إلى طبق التقديم
+  // 2. سحب مكوّن جاهز من محطة إلى طبق التقديم
   if (dragData.kind === 'station') {
-    if (step.type === 'drag_station_to_plate' && step.from === dragData.fromStation && step.target === targetStation) {
-      const movedItem = state.stations[dragData.fromStation];
+    if (step.type === 'drag_station_to_plate' && step.from === dragData.fromStation && targetStation === 'plate') {
+      const item = state.stations[dragData.fromStation];
       state.stations[dragData.fromStation] = null;
-      state.stations.plate = { ...movedItem };
+      if (state.stations.plate) {
+        state.stations.plate.secondItem = item;
+      } else {
+        state.stations.plate = { ...item };
+      }
       state.stepIndex++;
       state.swipeCount = 0;
+      const nextStep = getCurrentStep();
+      if (nextStep && nextStep.type === 'serve') {
+        state.stations.plate.finished = true;
+      }
       spawnParticles(x, y, ['✨', '🍽️'], 5);
       playPickupSound();
-      cheerChef();
       syncUI();
       return;
     }
-
-    registerMistake(targetStation, 'اسحب الطعام إلى طبق التقديم!');
+    registerMistake(targetStation, 'ضع المكوّن المجهّز في طبق التقديم!');
   }
 }
 
@@ -295,17 +530,16 @@ function registerMistake(stationKey, msg) {
   state.combo = 1;
   playErrorSound();
   showToast(msg, true);
-  const stEl = document.getElementById(`station-${stationKey}`);
-  if (stEl) {
-    stEl.classList.remove('wrong-shake');
-    void stEl.offsetWidth;
-    stEl.classList.add('wrong-shake');
-    setTimeout(() => stEl.classList.remove('wrong-shake'), 420);
+  const el = document.getElementById(`station-${stationKey}`);
+  if (el) {
+    el.classList.remove('wrong-shake');
+    void el.offsetWidth;
+    el.classList.add('wrong-shake');
   }
   syncUI();
 }
 
-// ================= ألعاب المسح والتقطيع وفرد العسل (Swipe Mini-Games) =================
+// ================= لعبة التقطيع / التقليب / فرد العسل بالمسح =================
 let swipeState = {
   active: false,
   station: null,
@@ -315,39 +549,38 @@ let swipeState = {
   lastStrokeAt: 0,
 };
 
-function processSwipeOnStation(stationKey, x, y) {
+function processSwipeOnStation(stationKey, clientX, clientY) {
   const step = getCurrentStep();
   if (!step || step.type !== 'swipe_station' || step.station !== stationKey) return;
 
-  const now = performance.now();
-  if (now - swipeState.lastStrokeAt < 130) return;
-
-  const dx = x - swipeState.lastX;
-  const dy = y - swipeState.lastY;
+  const dx = clientX - swipeState.lastX;
+  const dy = clientY - swipeState.lastY;
+  swipeState.lastX = clientX;
+  swipeState.lastY = clientY;
   swipeState.accumDist += Math.hypot(dx, dy);
-  swipeState.lastX = x;
-  swipeState.lastY = y;
 
-  if (swipeState.accumDist >= 38) {
+  const now = performance.now();
+  if (swipeState.accumDist >= 42 && now - swipeState.lastStrokeAt >= 140) {
     swipeState.accumDist = 0;
     swipeState.lastStrokeAt = now;
-    advanceSwipeMiniGame(step, x, y);
+    advanceSwipeStroke(step, clientX, clientY);
   }
 }
 
-function advanceSwipeMiniGame(step, x, y) {
+function advanceSwipeStroke(step, x, y) {
   state.swipeCount = Math.min(step.swipesNeeded, state.swipeCount + 1);
-  const pct = state.swipeCount / step.swipesNeeded;
+  const progress = state.swipeCount / step.swipesNeeded;
 
   if (step.mode === 'slice') {
     playSliceSound();
+    knifeAnim.classList.remove('chopping');
+    void knifeAnim.offsetWidth;
     knifeAnim.classList.add('chopping');
-    setTimeout(() => knifeAnim.classList.remove('chopping'), 120);
-    spawnParticles(x, y, ['✨', '🍞'], 4);
+    spawnParticles(x, y, ['✨', '🔪'], 3);
   } else if (step.mode === 'spread') {
     playSpreadSound();
-    honeyGlaze.style.opacity = String(0.35 + pct * 0.65);
-    honeyGlaze.style.transform = `scale(${(0.35 + pct * 0.72).toFixed(2)})`;
+    honeyGlaze.style.transform = `scale(${(0.35 + progress * 0.72).toFixed(2)})`;
+    honeyGlaze.style.opacity = `${(0.78 + progress * 0.22).toFixed(2)}`;
     spawnParticles(x, y, ['🍯', '✨'], 4);
   } else {
     playSizzleSound();
@@ -355,28 +588,21 @@ function advanceSwipeMiniGame(step, x, y) {
   }
 
   const progEl = document.getElementById(`prog-${step.station}`);
-  if (progEl) progEl.style.width = `${Math.round(pct * 100)}%`;
+  if (progEl) progEl.style.width = `${Math.round(progress * 100)}%`;
 
   if (state.swipeCount >= step.swipesNeeded) {
-    // اكتملت اللعبة المصغّرة -> تحويل الشكل البصري للمكوّن!
-    const stItem = state.stations[step.station];
-    if (stItem) {
-      if (step.mode === 'slice') stItem.sliced = true;
-      if (step.mode === 'cook' || step.mode === 'bake') stItem.cooked = true;
-      if (step.mode === 'spread') {
-        stItem.honeyed = true;
-        stItem.finished = true;
-        honeyGlaze.style.opacity = '0';
-        honeyGlaze.style.transform = 'scale(0)';
-      }
-    }
+    swipeState.active = false;
     state.stepIndex++;
     state.swipeCount = 0;
 
-    // إذا وصلنا مباشرة لخطوة التقديم، نظهر الطبق النهائي الكبير المتوهج
-    const next = getCurrentStep();
-    if (next && next.type === 'serve' && state.stations.plate) {
+    if (step.mode === 'slice' && state.stations[step.station]) {
+      state.stations[step.station].sliced = true;
+    } else if ((step.mode === 'cook' || step.mode === 'bake') && state.stations[step.station]) {
+      state.stations[step.station].cooked = true;
+    } else if (step.mode === 'spread' && state.stations.plate) {
       state.stations.plate.finished = true;
+      honeyGlaze.style.transform = 'scale(0)';
+      honeyGlaze.style.opacity = '0';
     }
 
     playSuccessChime();
@@ -387,9 +613,10 @@ function advanceSwipeMiniGame(step, x, y) {
 
 // ربط أحداث Pointer الموحدة للسحب والمسح
 document.addEventListener('pointerdown', (e) => {
-  if (!state.started || state.paused || state.customerPhase !== 'waiting') return;
+  const sel = getSelectedCustomer();
+  if (!state.started || state.paused || !sel || sel.phase !== 'waiting') return;
 
-  // 1. سحب مكوّن من الرف أو برطمان العسل
+  // 1. سحب مكوّن مباشرة من طاولة الطبخ
   const ingEl = e.target.closest('[data-ingredient]');
   if (ingEl) {
     const id = ingEl.dataset.ingredient;
@@ -412,7 +639,7 @@ document.addEventListener('pointerdown', (e) => {
       return;
     }
 
-    // 3. بدء المسح على المحطة النشطة (تقطيع / فرد عسل / قلي / تحميص)
+    // 3. بدء المسح على المحطة النشطة
     if (step && step.type === 'swipe_station' && step.station === stKey) {
       swipeState = { active: true, station: stKey, lastX: e.clientX, lastY: e.clientY, accumDist: 0, lastStrokeAt: 0 };
       return;
@@ -423,7 +650,6 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('pointermove', (e) => {
   if (!state.started || state.paused) return;
 
-  // تحديث شبح السحب
   if (dragData) {
     if (!dragData.moved && Math.hypot(e.clientX - dragData.startX, e.clientY - dragData.startY) > 6) {
       dragData.moved = true;
@@ -440,9 +666,9 @@ document.addEventListener('pointermove', (e) => {
     return;
   }
 
-  // المسح على المحطة (يعمل بالضغط والسحب على الجوال، وبمجرد تحريك الفأرة فوق المحطة على الكمبيوتر!)
+  const sel = getSelectedCustomer();
   const step = getCurrentStep();
-  if (step && step.type === 'swipe_station' && state.customerPhase === 'waiting') {
+  if (step && step.type === 'swipe_station' && sel && sel.phase === 'waiting') {
     const over = getStationAtPoint(e.clientX, e.clientY);
     if (over === step.station) {
       if (!swipeState.active || swipeState.station !== over) {
@@ -465,55 +691,105 @@ document.addEventListener('pointerup', (e) => {
         handleDrop(target, e.clientX, e.clientY);
       }
     } else {
-      // النقر فقط لا يُكمل الخطوة — تلميح خفيف يختفي تلقائياً
-      showMiniHint('اسحب المكوّن بيدك إلى المحطة!');
+      showMiniHint('اسحب المكوّن من الطاولة إلى المحطة!');
     }
     dragData = null;
   }
   swipeState.active = false;
 });
 
-// ================= التقديم والمكافأة =================
+// ================= التقديم والمكافأة والتحقق من تطابق الطبق =================
 function serveDish() {
-  if (!state.started || state.paused || state.customerPhase !== 'waiting') return;
+  const sel = getSelectedCustomer();
+  if (!state.started || state.paused || !sel || sel.phase !== 'waiting') return;
   const step = getCurrentStep();
-  if (!step || step.type !== 'serve') return;
+  if (!step || step.type !== 'serve' || !state.stations.plate?.finished) return;
 
-  state.customerPhase = 'reacting';
-  const speedRatio = Math.max(0, state.timeLeft / state.timeMax);
+  const dom = customerDomMap.get(sel.uid);
+
+  // التحقق من تطابق الطبق مع طلب الزبون المختار
+  if (state.preparedRecipeId !== sel.recipe.id) {
+    sel.timeLeft = Math.max(0, sel.timeLeft - 15);
+    state.coins = Math.max(0, state.coins - 10);
+    state.combo = 1;
+    state.mistakes++;
+    sel.reaction = 'angry';
+    if (dom) {
+      dom.actor.classList.remove('react-angry');
+      void dom.actor.offsetWidth;
+      dom.actor.classList.add('react-angry');
+      dom.reactionTag.textContent = 'هذا ليس طلبي!';
+      dom.reactionTag.className = 'actor-reaction-tag show angry';
+      setTimeout(() => {
+        if (sel.phase === 'waiting') {
+          sel.reaction = null;
+          dom.reactionTag.classList.remove('show');
+        }
+      }, 1300);
+    }
+    playErrorSound();
+    showToast('طبق خاطئ لهذا الزبون! اختر الزبون الصحيح أو أفرغ الطبق.', true);
+    syncUI();
+    return;
+  }
+
+  // طبق صحيح!
+  sel.phase = 'reacting';
+  sel.served = true;
+  const speedRatio = Math.max(0, sel.timeLeft / sel.timeMax);
   const earnedStars = speedRatio > 0.45 && state.mistakes === 0 ? 3 : speedRatio > 0.2 ? 2 : 1;
-  const earnedCoins = Math.round((state.recipe.reward + speedRatio * 20) * (1 + (state.combo - 1) * 0.25));
+  const earnedCoins = Math.round((sel.recipe.reward + speedRatio * 20) * (1 + (state.combo - 1) * 0.25));
 
   state.coins += earnedCoins;
   state.stars += earnedStars;
   state.combo += 1;
+  state.servedCount += 1;
 
   // إيقاف الشرح نهائياً بعد إتمام الوصفة الأولى
   state.tutorialActive = false;
+
+  // فتح المزيد من الزبائن تدريجياً (حتى 3 زبائن كحد أقصى)
+  let unlockedMsg = '';
+  if (state.servedCount === 2 && state.maxSlotsUnlocked < 2) {
+    state.maxSlotsUnlocked = 2;
+    state.level = 2;
+    unlockedMsg = ' · فُتح زبونان معاً!';
+  } else if (state.servedCount === 4 && state.maxSlotsUnlocked < 3) {
+    state.maxSlotsUnlocked = 3;
+    state.level = 3;
+    unlockedMsg = ' · فُتح 3 زبائن معاً!';
+  } else {
+    state.level = Math.max(state.level, 1 + Math.floor(state.servedCount / 2));
+  }
 
   const plateVis = document.getElementById('plate-visual');
   plateVis.classList.add('serving');
   const rect = plateVis.getBoundingClientRect();
   spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, ['⭐', '🪙', '🎉', '✨'], 10);
 
-  state.customerReaction = 'happy';
-  customerActor.classList.add('react-happy');
-  customerReactionLine.textContent = `«يا سلام! أطيب ${state.recipe.name}! ${'⭐'.repeat(earnedStars)}»`;
+  sel.reaction = 'happy';
+  if (dom) {
+    dom.actor.classList.add('react-happy');
+    dom.card.classList.add('served');
+    dom.reactionTag.textContent = `أطيب ${sel.recipe.name}! ${'⭐'.repeat(earnedStars)}`;
+    dom.reactionTag.className = 'actor-reaction-tag show happy';
+  }
 
   comboChip.classList.remove('pop');
   void comboChip.offsetWidth;
   comboChip.classList.add('pop');
 
-  showToast(`أحسنت! <bdi dir="ltr">+${earnedCoins}</bdi> 🪙 · ${'⭐'.repeat(earnedStars)} · كومبو <bdi dir="ltr">×${state.combo}</bdi>`);
+  showToast(`أحسنت! <bdi dir="ltr">+${earnedCoins}</bdi> 🪙 · ${'⭐'.repeat(earnedStars)}${unlockedMsg}`);
   playSuccessChime();
+  cheerChef();
+
+  clearCounterStations();
   syncUI();
 
   setTimeout(() => {
     plateVis.classList.remove('serving');
-    state.stations.plate = null;
-    syncUI();
-    customerWalkAway();
-  }, 950);
+    customerWalkAway(sel);
+  }, 850);
 }
 
 // ================= مزامنة الواجهة =================
@@ -521,59 +797,83 @@ function syncUI() {
   coinsVal.textContent = String(state.coins);
   starsVal.textContent = String(state.stars);
   comboVal.textContent = `×${state.combo}`;
+  levelVal.textContent = String(state.level);
 
+  ensureSelectedCustomer();
+  const sel = getSelectedCustomer();
+  const activeRecipe = getActiveRecipe();
   const step = getCurrentStep();
-  const isWaiting = state.customerPhase === 'waiting';
+  const isWaiting = Boolean(sel && sel.phase === 'waiting');
 
   // شريط الشرح (يظهر فقط في الوصفة الأولى)
-  if (state.tutorialActive && isWaiting && step) {
+  if (state.tutorialActive && state.servedCount === 0 && isWaiting && step) {
     tutorialPill.classList.remove('hidden');
     tutorialText.textContent = step.hint;
   } else {
     tutorialPill.classList.add('hidden');
   }
 
-  // أيقونات المكوّنات في فقاعة الزبون
-  orderReqList.innerHTML = '';
-  state.recipe.reqIcons.forEach((ingId, idx) => {
-    const ing = INGREDIENTS[ingId];
-    const done = idx === 0 ? state.stepIndex >= 2 : state.stepIndex >= state.recipe.steps.length - 1;
-    const pill = document.createElement('span');
-    pill.className = `req-pill${done ? ' done' : ''}`;
-    pill.innerHTML = `<img src="${ing.img}" alt="${ing.name}" /><span>${ing.name}${done ? ' ✓' : ''}</span>`;
-    orderReqList.appendChild(pill);
-  });
+  // زر تفريغ الطاولة يظهر فقط عند وجود مكونات قيد التحضير
+  btnClearTable.classList.toggle('hidden', isCounterEmpty());
 
-  // تمييز المكوّن المطلوب سحبه حالياً
+  // تحديث بطاقات الزبائن وحالة التحديد
+  for (const cust of state.customers) {
+    const dom = customerDomMap.get(cust.uid);
+    if (!dom) continue;
+    const isSelected = cust.uid === state.selectedCustomerUid;
+    dom.card.classList.toggle('selected', isSelected);
+    dom.actor.classList.toggle('selected', isSelected);
+
+    // تحديث أيقونات المكونات في بطاقة الزبون
+    const isPreparingThis = activeRecipe && activeRecipe.id === cust.recipe.id && state.preparedRecipeId === cust.recipe.id;
+    let reqHtml = '';
+    cust.recipe.reqIcons.forEach((ingId, idx) => {
+      const ing = INGREDIENTS[ingId];
+      const done = isPreparingThis && (idx === 0 ? state.stepIndex >= 2 : state.stepIndex >= cust.recipe.steps.length - 1);
+      reqHtml += `<span class="req-pill${done ? ' done' : ''}"><img src="${ing.img}" alt="${ing.name}" /><span>${ing.name}${done ? ' ✓' : ''}</span></span>`;
+    });
+    if (dom.reqsEl.dataset.html !== reqHtml) {
+      dom.reqsEl.dataset.html = reqHtml;
+      dom.reqsEl.innerHTML = reqHtml;
+    }
+  }
+
+  // تمييز المكوّن المطلوب سحبه حالياً على الطاولة
   const neededIng = isWaiting && step?.type === 'drag_to_station' ? step.ingredient : null;
   document.querySelectorAll('[data-ingredient]').forEach((el) => {
     el.classList.toggle('needed', el.dataset.ingredient === neededIng);
   });
 
   // تحديث المحطات الأربع
-  for (const key of ['cutting', 'pan', 'oven', 'plate']) {
-    const el = document.getElementById(`station-${key}`);
+  for (const key of STATION_KEYS) {
+    const stEl = document.getElementById(`station-${key}`);
     const slot = document.getElementById(`slot-${key}`);
     const item = state.stations[key];
-
     const isDropTarget =
       isWaiting &&
       ((step?.type === 'drag_to_station' && step.target === key) ||
-       (step?.type === 'drag_station_to_plate' && step.target === key));
+        (step?.type === 'drag_station_to_plate' && key === 'plate'));
     const isSwipeActive = isWaiting && step?.type === 'swipe_station' && step.station === key;
-    const isCanDragOut = isWaiting && step?.type === 'drag_station_to_plate' && step.from === key;
-    const isReadyServe = key === 'plate' && isWaiting && step?.type === 'serve';
+    const canDragOut = isWaiting && step?.type === 'drag_station_to_plate' && step.from === key;
 
-    el.classList.toggle('drop-target', Boolean(isDropTarget));
-    el.classList.toggle('swipe-active', Boolean(isSwipeActive));
-    el.classList.toggle('can-drag-out', Boolean(isCanDragOut));
-    el.classList.toggle('ready', Boolean(isReadyServe));
+    stEl.classList.toggle('drop-target', Boolean(isDropTarget));
+    stEl.classList.toggle('swipe-active', Boolean(isSwipeActive));
+    stEl.classList.toggle('can-drag-out', Boolean(canDragOut));
+    stEl.classList.toggle('working', Boolean(isSwipeActive && (key === 'pan' || key === 'oven')));
+    stEl.classList.toggle('ready', Boolean(key === 'plate' && item?.finished));
 
-    // رسم الشكل البصري المناسب لحالة المكوّن (كامل / مقطّع / مطبوخ / طبق نهائي)
+    const guide = document.getElementById(`guide-${key}`);
+    if (guide && isSwipeActive) {
+      guide.textContent =
+        step.mode === 'slice' ? '↔ مرّر للتقطيع' :
+        step.mode === 'spread' ? '↔ امسح للفرد' :
+        step.mode === 'bake' ? '↔ حمّص بالفرن' : '↔ قلّب على النار';
+    }
+
     let html = '';
     if (item) {
-      if (item.finished) {
-        html = `<img src="${state.recipe.resultImg}" alt="${state.recipe.name}" />`;
+      if (key === 'plate' && item.finished && activeRecipe) {
+        html = `<img src="${activeRecipe.resultImg}" alt="${activeRecipe.name}" class="finished-dish-hero" />`;
       } else if (item.sliced) {
         html = `<div class="sliced-stack"><img src="${item.img}" alt="" /><img src="${item.img}" alt="" /><img src="${item.img}" alt="" /></div>`;
       } else {
@@ -592,7 +892,7 @@ function syncUI() {
   }
 
   // زر تقديم يتفعّل فقط بعد إكمال جميع خطوات التحضير
-  const canServe = isWaiting && step?.type === 'serve';
+  const canServe = isWaiting && step?.type === 'serve' && Boolean(state.stations.plate?.finished);
   btnServe.disabled = !canServe;
   btnServe.classList.toggle('pulse-next', Boolean(canServe));
 }
@@ -602,7 +902,7 @@ btnStart.addEventListener('click', () => {
   state.started = true;
   startScreen.classList.remove('open');
   playPickupSound();
-  spawnNextCustomer(RECIPES[0]);
+  refillQueue(0);
 });
 
 btnSkipTutorial.addEventListener('click', () => {
@@ -612,6 +912,13 @@ btnSkipTutorial.addEventListener('click', () => {
 });
 
 btnServe.addEventListener('click', () => serveDish());
+
+btnClearTable.addEventListener('click', () => {
+  clearCounterStations();
+  playPickupSound();
+  showMiniHint('تم تفريغ الطاولة، يمكنك البدء بوصفة أخرى!');
+  syncUI();
+});
 
 btnPause.addEventListener('click', () => {
   state.paused = true;
@@ -624,23 +931,28 @@ btnContinue.addEventListener('click', () => {
 });
 
 btnRestart.addEventListener('click', () => {
+  for (const c of state.customers) removeCustomerDom(c.uid);
+  state.customers = [];
+  state.selectedCustomerUid = null;
   state.coins = 0;
   state.stars = 0;
   state.combo = 1;
-  state.orderIndex = 0;
-  state.customerIndex = 0;
+  state.level = 1;
+  state.servedCount = 0;
+  state.maxSlotsUnlocked = 1;
   state.tutorialActive = true;
   state.paused = false;
+  clearCounterStations();
   modalPause.classList.remove('open');
-  spawnNextCustomer(RECIPES[0]);
+  refillQueue(0);
 });
 
 // ================= حلقة التحديث والرسوم المتحركة =================
 let lastTime = performance.now();
 
-function getCustomerExpr() {
-  if (state.customerReaction) return state.customerReaction;
-  const ratio = state.timeLeft / Math.max(1, state.timeMax);
+function getCustomerExpr(cust) {
+  if (cust.reaction) return cust.reaction;
+  const ratio = cust.timeLeft / Math.max(1, cust.timeMax);
   if (ratio > 0.5) return 'happy';
   if (ratio > 0.22) return 'waiting';
   return 'annoyed';
@@ -652,22 +964,32 @@ function tick(now) {
   lastTime = now;
   const t = now / 1000;
 
-  if (state.started && !state.paused && state.customerPhase === 'waiting') {
-    state.timeLeft = Math.max(0, state.timeLeft - dt);
-    const pct = (state.timeLeft / state.timeMax) * 100;
-    timerText.textContent = String(Math.ceil(state.timeLeft));
-    timerFill.style.width = `${pct.toFixed(1)}%`;
-    timerFill.style.backgroundColor = pct > 50 ? '#37c768' : pct > 22 ? '#ff9f1c' : '#e8483c';
+  // تحديث مؤقت صبر كل زبون منتظر بشكل مستقل
+  if (state.started && !state.paused) {
+    for (const cust of state.customers) {
+      if (cust.phase !== 'waiting') continue;
+      cust.timeLeft = Math.max(0, cust.timeLeft - dt);
+      const pct = (cust.timeLeft / cust.timeMax) * 100;
+      const dom = customerDomMap.get(cust.uid);
+      if (dom) {
+        dom.timerTxt.textContent = String(Math.ceil(cust.timeLeft));
+        dom.timerFill.style.width = `${pct.toFixed(1)}%`;
+        dom.timerFill.style.backgroundColor = pct > 50 ? '#37c768' : pct > 22 ? '#ff9f1c' : '#e8483c';
+      }
 
-    if (state.timeLeft <= 0) {
-      state.customerPhase = 'reacting';
-      state.combo = 1;
-      state.customerReaction = 'angry';
-      customerActor.classList.add('react-angry');
-      customerReactionLine.textContent = '«تأخرت كثيراً! سأغادر الآن!»';
-      showToast('انتهى الوقت! غادر الزبون.', true);
-      playErrorSound();
-      setTimeout(() => customerWalkAway(), 1000);
+      if (cust.timeLeft <= 0) {
+        cust.phase = 'reacting';
+        cust.reaction = 'angry';
+        state.combo = 1;
+        if (dom) {
+          dom.actor.classList.add('react-angry');
+          dom.reactionTag.textContent = 'تأخرت كثيراً!';
+          dom.reactionTag.className = 'actor-reaction-tag show angry';
+        }
+        showToast(`غادر ${cust.name} بعد انتهاء الصبر!`, true);
+        playErrorSound();
+        setTimeout(() => customerWalkAway(cust), 900);
+      }
     }
   }
 
@@ -680,9 +1002,8 @@ function tick(now) {
     if (hintTimer === 0) miniHint.classList.remove('show');
   }
 
+  // رسم الشيف كريم
   const chefBlink = Math.sin(t * 0.9) > 0.97;
-  const custBlink = Math.sin(t * 0.8 + 1.3) > 0.97;
-
   chefCtx.clearRect(0, 0, chefCanvas.width, chefCanvas.height);
   drawCharacter(chefCtx, CHEF_CHARACTER, {
     x: 190,
@@ -694,25 +1015,41 @@ function tick(now) {
     outlineWidth: 5.5,
   });
 
-  customerCtx.clearRect(0, 0, customerCanvas.width, customerCanvas.height);
-  drawCharacter(customerCtx, state.customer, {
-    x: 190,
-    bottomY: 400,
-    scale: 0.96,
-    expression: getCustomerExpr(),
-    blink: custBlink,
-    time: t + 0.7,
-    outlineWidth: 5.5,
-  });
+  // رسم جميع الزبائن النشطين في الطابور
+  for (const cust of state.customers) {
+    const dom = customerDomMap.get(cust.uid);
+    if (!dom) continue;
+    const blink = Math.sin(t * 0.8 + cust.blinkOffset) > 0.97;
+    dom.ctx.clearRect(0, 0, dom.canvas.width, dom.canvas.height);
+    drawCharacter(dom.ctx, cust.character, {
+      x: 160,
+      bottomY: 340,
+      scale: 0.84,
+      expression: getCustomerExpr(cust),
+      blink,
+      time: t + cust.blinkOffset,
+      outlineWidth: 5.5,
+    });
+  }
 }
 
-window.__COOKING_GAME__ = { state, serveDish, spawnNextCustomer };
+// ================= التشغيل الأولي =================
+buildTableIngredients();
 
-async function init() {
-  buildShelves();
-  await initCharacterAssets([CHEF_CHARACTER, ...CHARACTERS]);
-  window.__COOKING_READY__ = true;
+initCharacterAssets([CHEF_CHARACTER, ...CHARACTERS]).then(() => {
   requestAnimationFrame(tick);
-}
-
-init();
+  window.__COOKING_READY__ = true;
+  window.__COOKING_GAME__ = {
+    state,
+    selectCustomer,
+    serveDish,
+    clearCounterStations,
+    spawnQueue(count) {
+      const clamped = Math.min(MAX_CUSTOMERS, Math.max(1, count));
+      state.maxSlotsUnlocked = clamped;
+      state.level = Math.max(state.level, clamped);
+      refillQueue(0);
+      syncUI();
+    },
+  };
+});
