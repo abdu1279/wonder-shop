@@ -432,6 +432,80 @@ html, body {
   z-index: 10;
 }
 
+/* نافذة المطبخ المشمسة لإثراء المشهد */
+.kitchen-window {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 210px;
+  height: 112px;
+  border-radius: 90px 90px 14px 14px;
+  border: 4px solid var(--navy);
+  background: linear-gradient(180deg, #74c7fc 0%, #c6ecff 65%, #ffe9b8 100%);
+  box-shadow: inset 0 0 0 5px #fff5dc, 0 5px 0 rgba(36, 24, 46, 0.18);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.win-sun {
+  position: absolute;
+  top: 14px;
+  right: 26px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #ffe878;
+  box-shadow: 0 0 18px #fff2a6;
+}
+
+.win-cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+}
+.win-cloud.c1 { top: 28px; left: 24px; width: 52px; height: 18px; }
+.win-cloud.c2 { top: 44px; left: 78px; width: 38px; height: 14px; }
+
+.win-sill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  background: linear-gradient(180deg, #d89048 0%, #995520 100%);
+  border-top: 3px solid var(--navy);
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  padding-bottom: 1px;
+}
+
+.win-pot {
+  font-size: 19px;
+  line-height: 1;
+  transform: translateY(-4px);
+}
+
+.click-ripple {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  border: 4px solid #ffd23f;
+  background: rgba(255, 232, 120, 0.35);
+  pointer-events: none;
+  z-index: 85;
+  animation: rippleOut 0.42s ease-out forwards;
+}
+
+@keyframes rippleOut {
+  0%   { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
 .chef-spot {
   position: relative;
   width: 195px;
@@ -1242,13 +1316,25 @@ html, body {
   .plate-ceramic { width: 92px; height: 60px; }
   .station-food-slot img { width: 46px; height: 46px; }
   .obj-plate.ready .plate-slot img { width: 64px; height: 64px; }
+  .kitchen-window {
+    display: none;
+  }
+  #toast-banner {
+    top: auto;
+    bottom: 72px;
+    font-size: 19px;
+    padding: 6px 14px;
+    max-width: 94vw;
+    white-space: normal;
+    text-align: center;
+  }
   .action-dock {
-    padding: 8px 8px 10px;
-    gap: 6px;
+    padding: 7px 6px 9px;
+    gap: 5px;
   }
   .cook-btn {
     flex: 1;
-    font-size: 17px;
-    padding: 9px 6px;
+    font-size: 15px;
+    padding: 8px 4px;
   }
 }

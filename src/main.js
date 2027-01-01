@@ -156,6 +156,21 @@ function burstCelebration(originEl) {
   });
 }
 
+function spawnClickRipple(x, y) {
+  const el = document.createElement('span');
+  el.className = 'click-ripple';
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  fxOverlay.appendChild(el);
+  setTimeout(() => el.remove(), 450);
+}
+
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, .station-obj')) {
+    spawnClickRipple(e.clientX, e.clientY);
+  }
+});
+
 let toastTimer = 0;
 function showToast(html, isError = false) {
   toastBanner.innerHTML = html;
