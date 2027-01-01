@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>دكان العجايب — مطبخ الطبخ التفاعلي</title>
+  <style>@font-face{font-family:Lalezar;src:url(./assets/fonts/Lalezar-Regular.ttf)format("truetype");font-weight:400}@font-face{font-family:Tajawal;src:url(./assets/fonts/Tajawal-Bold.ttf)format("truetype");font-weight:700}@font-face{font-family:Tajawal;src:url(./assets/fonts/Tajawal-ExtraBold.ttf)format("truetype");font-weight:800}</style>
+  <script type="module" crossorigin src="./assets/index-7CdS_xju.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bju6J9aA.css">
+</head>
+<body>
+  <!-- شاشة البداية -->
+  <div id="start-screen" class="start-screen open" role="dialog" aria-modal="true" aria-label="دكان العجايب">
+    <div class="start-card">
+      <div class="start-awning" aria-hidden="true"></div>
+      <div class="start-dishes" aria-hidden="true">
+        <img src="./assets/sprites/food/bread.png" alt="" />
+        <img src="./assets/sprites/food/honey.png" alt="" />
+        <img src="./assets/sprites/food/pancakes.png" alt="" />
+        <img src="./assets/sprites/food/burger-cheese.png" alt="" />
+      </div>
+      <h1 class="start-title">دكان العجايب</h1>
+      <p class="start-sub">اختر الزبون، اسحب المكونات من الطاولة، قطّع واطبخ بيدك وقدّم الأطباق بسرعة!</p>
+      <button id="btn-start" class="btn-start-cook" type="button">ابدأ الطبخ</button>
+    </div>
+  </div>
+
+  <!-- مشهد المطبخ الكامل -->
+  <div id="kitchen-scene">
+    <div class="cafe-awning" aria-hidden="true"></div>
+
+    <!-- الشريط العلوي الخفيف -->
+    <header class="floating-hud">
+      <div class="hud-right">
+        <div class="hud-chip coins">🪙 <bdi id="coins-val" dir="ltr">0</bdi></div>
+        <div class="hud-chip stars">⭐ <bdi id="stars-val" dir="ltr">0</bdi></div>
+        <div class="hud-chip combo" id="combo-chip">🔥 كومبو <bdi id="combo-val" dir="ltr">×1</bdi></div>
+        <div class="hud-chip level" id="level-chip">المستوى <bdi id="level-val" dir="ltr">1</bdi></div>
+        <button id="btn-pause" class="hud-pause-btn" type="button">إيقاف مؤقت</button>
+      </div>
+
+      <!-- تلميح الشرح (يظهر فقط في الوصفة الأولى مع زر تخطي الشرح) -->
+      <div class="tutorial-pill" id="tutorial-pill">
+        <span class="tut-icon">👨‍🍳</span>
+        <span id="tutorial-text" class="tut-text">اسحب الخبز إلى لوح التقطيع</span>
+        <button id="btn-skip-tutorial" class="skip-tut-btn" type="button">تخطي الشرح</button>
+      </div>
+    </header>
+
+    <!-- بطاقات طلبات الزبائن (1 إلى 3 بطاقات ملونة قابلة للاختيار) -->
+    <section class="order-cards-bar" id="order-cards-bar" aria-label="طلبات الزبائن"></section>
+
+    <!-- منطقة الزبائن أمام الكاونتر + رف ديكور علوي + الشيف -->
+    <section class="kitchen-backdrop">
+      <!-- الشيف كريم خلف الجانب الأيمن -->
+      <div class="chef-spot" id="chef-spot">
+        <canvas id="chef-canvas" width="380" height="400"></canvas>
+      </div>
+
+      <!-- طابور الزبائن المرئي أمام الكاونتر (بحد أقصى 3 زبائن) -->
+      <div class="customer-stage-zone" id="customer-stage-zone">
+        <div class="shop-arch-bg" aria-hidden="true">
+          <div class="arch-sky">
+            <span class="arch-sun"></span>
+            <span class="arch-cloud"></span>
+          </div>
+          <div class="arch-street"></div>
+        </div>
+
+        <!-- رف ديكور علوي للتخزين والزينة فقط -->
+        <div class="decor-shelf" aria-hidden="true">
+          <span class="decor-prop">🪴</span>
+          <span class="decor-prop">🫖</span>
+          <span class="decor-prop">🧂</span>
+          <span class="decor-prop">🏮</span>
+          <span class="decor-prop">🫙</span>
+        </div>
+
+        <!-- طابور الزبائن النشطين أمام الكاونتر -->
+        <div class="customer-queue" id="customer-queue" aria-label="طابور الزبائن"></div>
+      </div>
+    </section>
+
+    <!-- الكاونتر وطاولة الطبخ الرئيسية في الوسط -->
+    <main class="counter-area" aria-label="طاولة الطبخ">
+      <!-- صف المكونات مباشرة على طاولة الطبخ (كبيرة وقابلة للسحب مباشرة للمحطات) -->
+      <div class="table-ingredients" id="table-ingredients" aria-label="مكونات الطاولة"></div>
+
+      <!-- محطات الطبخ على الكاونتر -->
+      <div class="counter-top-surface">
+        <!-- 1. لوح التقطيع -->
+        <div class="station-obj obj-cutting" id="station-cutting" data-station="cutting">
+          <div class="board-visual">
+            <div class="board-stripes"></div>
+            <div class="swipe-guide" id="guide-cutting">↔ مرّر للتقطيع</div>
+            <div class="board-knife" id="knife-anim">🔪</div>
+            <div class="station-food-slot" id="slot-cutting"></div>
+          </div>
+          <div class="station-prog-wrap" id="prog-wrap-cutting">
+            <div class="station-prog-fill" id="prog-cutting"></div>
+          </div>
+          <span class="station-tag" id="tag-cutting">لوح التقطيع</span>
+        </div>
+
+        <!-- 2. المقلاة -->
+        <div class="station-obj obj-pan" id="station-pan" data-station="pan">
+          <div class="pan-visual">
+            <div class="swipe-guide" id="guide-pan">↔ قلّب على النار</div>
+            <div class="stove-flames" aria-hidden="true">
+              <span class="flame f1"></span>
+              <span class="flame f2"></span>
+              <span class="flame f3"></span>
+            </div>
+            <div class="steam-puffs" aria-hidden="true">
+              <span class="steam s1"></span>
+              <span class="steam s2"></span>
+              <span class="steam s3"></span>
+            </div>
+            <div class="pan-handle"></div>
+            <div class="pan-body">
+              <div class="station-food-slot" id="slot-pan"></div>
+            </div>
+          </div>
+          <div class="station-prog-wrap" id="prog-wrap-pan">
+            <div class="station-prog-fill" id="prog-pan"></div>
+          </div>
+          <span class="station-tag" id="tag-pan">المقلاة</span>
+        </div>
+
+        <!-- 3. الفرن -->
+        <div class="station-obj obj-oven" id="station-oven" data-station="oven">
+          <div class="oven-visual">
+            <div class="swipe-guide" id="guide-oven">↔ حمّص بالفرن</div>
+            <div class="steam-puffs" aria-hidden="true">
+              <span class="steam s1"></span>
+              <span class="steam s2"></span>
+            </div>
+            <div class="oven-knobs"><span></span><span></span><span></span></div>
+            <div class="oven-window">
+              <div class="oven-handle"></div>
+              <div class="station-food-slot" id="slot-oven"></div>
+            </div>
+          </div>
+          <div class="station-prog-wrap" id="prog-wrap-oven">
+            <div class="station-prog-fill" id="prog-oven"></div>
+          </div>
+          <span class="station-tag" id="tag-oven">الفرن</span>
+        </div>
+
+        <!-- 4. طبق التقديم -->
+        <div class="station-obj obj-plate" id="station-plate" data-station="plate">
+          <div class="plate-visual" id="plate-visual">
+            <div class="swipe-guide" id="guide-plate">↔ افرد العسل</div>
+            <div class="plate-rays" aria-hidden="true"></div>
+            <div class="plate-mat"></div>
+            <div class="plate-ceramic">
+              <div class="plate-gold-ring"></div>
+              <div class="station-food-slot plate-slot" id="slot-plate"></div>
+              <div class="honey-glaze-layer" id="honey-glaze"></div>
+            </div>
+          </div>
+          <div class="station-prog-wrap" id="prog-wrap-plate">
+            <div class="station-prog-fill" id="prog-plate"></div>
+          </div>
+          <span class="station-tag" id="tag-plate">طبق التقديم</span>
+        </div>
+      </div>
+
+      <!-- الشريط السفلي: زر إفراغ الطاولة عند الحاجة + زر تقديم -->
+      <footer class="action-dock">
+        <div id="mini-hint" class="mini-hint"></div>
+        <button id="btn-clear-table" class="cook-btn clear hidden" type="button">🔄 تفريغ</button>
+        <button id="btn-serve" class="cook-btn serve" type="button" disabled>🍽️ تقديم</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- شبح السحب وطبقة التأثيرات -->
+  <div id="drag-ghost" class="drag-ghost" aria-hidden="true"></div>
+  <div id="fx-overlay" aria-hidden="true"></div>
+  <div id="toast-banner"></div>
+
+  <!-- نافذة الإيقاف المؤقت -->
+  <div id="modal-pause" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="إيقاف مؤقت">
+    <div class="pause-card">
+      <h2>إيقاف مؤقت</h2>
+      <p>يمكنك متابعة الطبخ أو البدء من جديد في أي وقت.</p>
+      <div class="pause-btns">
+        <button id="btn-continue" class="btn-start-cook" type="button">متابعة</button>
+        <button id="btn-restart" class="btn-restart" type="button">إعادة اللعب</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
