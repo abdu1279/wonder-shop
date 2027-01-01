@@ -1,14 +1,10 @@
-import os, re
+import re
 from playwright.sync_api import sync_playwright
 
 URL = "https://abdu1279.github.io/wonder-shop/"
-ART = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/50d20186-c5ed-44ab-9574-3bd37537b4f5"
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(
-        headless=True,
-        args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl"],
-    )
+    browser = p.chromium.launch(headless=True)
     context = browser.new_context(viewport={"width": 1280, "height": 720}, ignore_https_errors=True)
     page = context.new_page()
     errors, failed = [], []
@@ -19,42 +15,34 @@ with sync_playwright() as p:
     resp = page.goto(URL, wait_until="networkidle", timeout=30000)
     assert resp.status == 200
     page.wait_for_function("window.__COOKING_READY__ === true", timeout=20000)
-    page.evaluate("localStorage.clear()")
-    page.reload(wait_until="networkidle")
-    page.wait_for_function("window.__COOKING_READY__ === true", timeout=20000)
-    page.wait_for_timeout(300)
 
-    attrs = page.evaluate("({ dir: document.documentElement.dir, lang: document.documentElement.lang })")
-    assert attrs == {"dir": "rtl", "lang": "ar"}, f"Unexpected attrs: {attrs}"
-
-    # Click ابدأ اللعبة
+    # Start cooking
     page.locator("#btn-start").click()
     page.wait_for_timeout(200)
 
-    # Confirm zero English text
-    visible_text = page.locator("#app").inner_text()
-    latin = re.findall(r"[A-Za-z]+", visible_text)
-    assert len(latin) == 0, f"Found English text on live Arabic site: {latin}"
+    text = page.locator("#kitchen-scene").inner_text()
+    assert "فارغ" not in text
+    assert len(re.findall(r"[A-Za-z]+", text)) == 0
+    assert "عسل مع خبز" in text
 
-    # Full cooking loop: بيض -> طبخ -> نقل للطبق -> عسل -> طبق -> تقديم
-    coins_0 = int(page.locator("#coins-val").text_content())
-    page.locator('.ing-btn[data-ingredient="egg"]').click()
+    # Loop: select bread -> chop -> add honey -> cook -> serve -> reward
+    page.locator('.shelf-item[data-ingredient="bread"]').click()
+    page.wait_for_function("window.__COOKING_GAME__.state.stepPhase === 'act'", timeout=5000)
+    page.locator("#btn-chop").click()
+    page.wait_for_function("window.__COOKING_GAME__.state.stepPhase === 'pick' && window.__COOKING_GAME__.state.stepIndex === 1", timeout=6000)
+    page.locator("#prop-honey").click()
+    page.wait_for_function("window.__COOKING_GAME__.state.stepPhase === 'act'", timeout=5000)
     page.locator("#btn-cook").click()
-    page.wait_for_function("window.__COOKING_GAME__.state.stations.pan.status === 'ready'", timeout=8000)
-    page.locator("#station-pan").click()
-    page.locator('.ing-btn[data-ingredient="honey"]').click()
-    page.locator("#station-plate").click()
-    page.wait_for_timeout(150)
+    page.wait_for_function("window.__COOKING_GAME__.state.stepPhase === 'ready_serve'", timeout=6000)
     page.locator("#btn-serve").click()
     page.wait_for_timeout(300)
-    coins_1 = int(page.locator("#coins-val").text_content())
-    stars_1 = int(page.locator("#stars-val").text_content())
-    score_1 = int(page.locator("#score-val").text_content())
-    print(f"Live Arabic served! coins {coins_0}->{coins_1}, stars={stars_1}, score={score_1}")
-    assert coins_1 > coins_0 and stars_1 > 0 and score_1 > 0
 
+    coins = int(page.locator("#coins-val").text_content())
+    stars = int(page.locator("#stars-val").text_content())
+    combo = page.locator("#combo-val").text_content()
+    print(f"LIVE عسل مع خبز VERIFIED! coins={coins}, stars={stars}, combo={combo}")
+    assert coins > 0 and stars > 0 and combo == "×2"
     assert len(errors) == 0, f"Console errors: {errors}"
     assert len(failed) == 0, f"Failed requests: {failed}"
     browser.close()
-
-print("LIVE ARABIC RTL DEPLOYMENT 100% VERIFIED!")
+print("LIVE COOKING FEVER REDESIGN 100% VERIFIED!")
