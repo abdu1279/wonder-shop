@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wonder Shop — First-Person Shop Game</title>
+  <style>
+    @font-face {
+      font-family: 'Lalezar';
+      src: url('./assets/fonts/Lalezar-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Tajawal';
+      src: url('./assets/fonts/Tajawal-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Tajawal';
+      src: url('./assets/fonts/Tajawal-ExtraBold.ttf') format('truetype');
+      font-weight: 800;
+      font-style: normal;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #162040;
+      font-family: 'Tajawal', system-ui, sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* ================= FIRST-PERSON LAYERED KENNEY HANDS ================= */
+    #fps-hands-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .hand-rig {
+      position: absolute;
+      bottom: -44px;
+      width: 240px;
+      height: 220px;
+      /* Uniform responsive scaling preserves exact Kenney proportions */
+      --hand-scale: clamp(0.85, 0.165vw, 1.38);
+    }
+
+    #hand-left-rig {
+      left: clamp(24px, 8vw, 140px);
+      transform-origin: bottom left;
+      transform: scale(var(--hand-scale));
+    }
+
+    #hand-right-rig {
+      right: clamp(24px, 8vw, 140px);
+      transform-origin: bottom right;
+      transform: scale(var(--hand-scale));
+    }
+
+    .hand-anchor {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 220px;
+      height: 180px;
+      will-change: transform;
+    }
+
+    .arm-unit {
+      position: absolute;
+      left: 44px;
+      top: 132px;
+      width: 220px;
+      height: 180px;
+      /* Shoulder pivot matching Kenney arm & sleeve top-left socket */
+      transform-origin: 18px 24px;
+      will-change: transform;
+      filter: drop-shadow(0 6px 10px rgba(22, 32, 64, 0.35));
+    }
+
+    /* STRICT LAYERING: sleeve behind (1), skin arm middle (2), hand in front (3) */
+    .part-sleeve {
+      position: absolute;
+      left: -14px;
+      top: -8px;
+      width: 128px;   /* Exact 118:96 native Kenney aspect ratio */
+      height: 104px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .part-arm {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 170px;   /* Exact 170x136 native Kenney aspect ratio */
+      height: 136px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .wrist-pivot {
+      position: absolute;
+      left: 142px;    /* Exact wrist socket at distal end of tint1_arm.png */
+      top: 112px;
+      width: 0;
+      height: 0;
+      z-index: 3;
+      will-change: transform;
+    }
+
+    .part-hand {
+      position: absolute;
+      left: -30px;
+      top: -34px;
+      width: 61px;    /* Exact 61x71 native Kenney aspect ratio */
+      height: 71px;
+      pointer-events: none;
+    }
+
+    /* ================= HUD & CROSSHAIR ================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hud-pill {
+      background: linear-gradient(180deg, #fff8e6 0%, #f3deb0 100%);
+      border: 3.5px solid #162040;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #162040;
+      padding: 7px 16px;
+      color: #162040;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-pill .title {
+      font-family: 'Lalezar', sans-serif;
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1;
+      color: #6b3b1e;
+    }
+
+    .hud-badge {
+      background: #46c36c;
+      color: #fff;
+      border: 2.5px solid #162040;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .controls-bar {
+      background: rgba(22, 32, 64, 0.82);
+      border: 2.5px solid #ffd65a;
+      border-radius: 12px;
+      padding: 6px 14px;
+      color: #fff6dc;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .controls-bar kbd {
+      background: #ffd65a;
+      color: #162040;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    #crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px #162040;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    #crosshair.active {
+      transform: scale(1.38);
+      border-color: #ffd65a;
+    }
+
+    #interact-prompt {
+      position: absolute;
+      left: 50%;
+      top: calc(50% + 26px);
+      transform: translateX(-50%);
+      background: rgba(22, 32, 64, 0.9);
+      color: #fff8e2;
+      border: 3px solid #ffd65a;
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    #interact-prompt.visible {
+      opacity: 1;
+    }
+
+    #held-banner {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #ffe27a 0%, #f5be3b 100%);
+      border: 3.5px solid #162040;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #162040;
+      padding: 6px 18px;
+      color: #162040;
+      font-size: 16px;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    #held-banner.visible {
+      opacity: 1;
+    }
+
+    #toast {
+      position: absolute;
+      left: 50%;
+      top: 76px;
+      transform: translateX(-50%);
+      background: #46c36c;
+      color: #fff;
+      border: 3px solid #162040;
+      border-radius: 12px;
+      box-shadow: 0 4px 0 #162040;
+      padding: 6px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    #toast.visible {
+      opacity: 1;
+    }
+
+    /* ================= PAUSE OVERLAY (Escape) ================= */
+    #pause-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 32, 64, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #pause-overlay.open {
+      display: flex;
+    }
+
+    .pause-card {
+      background: linear-gradient(180deg, #fffaf0 0%, #f4dfb5 100%);
+      border: 5px solid #162040;
+      border-radius: 22px;
+      box-shadow: 0 8px 0 #162040;
+      padding: 28px 34px;
+      width: min(400px, 90vw);
+      text-align: center;
+      color: #162040;
+    }
+
+    .pause-card h2 {
+      font-family: 'Lalezar', sans-serif;
+      font-size: 38px;
+      font-weight: 400;
+      color: #6b3b1e;
+      margin-bottom: 10px;
+    }
+
+    .pause-card p {
+      font-size: 15px;
+      font-weight: 700;
+      color: #4f3520;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .pause-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-secondary {
+      border: 3.5px solid #162040;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #162040;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ffe27a 0%, #f5bc36 100%);
+      color: #162040;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #ffffff 0%, #e5ecf4 100%);
+      color: #162040;
+    }
+
+    .btn-primary:active, .btn-secondary:active {
+      transform: translateY(2px);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- First-person pair of Kenney hands attached to bottom of camera -->
+  <div id="fps-hands-layer" aria-hidden="true">
+    <div id="hand-left-rig" class="hand-rig">
+      <div id="hand-left-anchor" class="hand-anchor">
+        <div id="hand-left-arm" class="arm-unit">
+          <img class="part-sleeve" src="PNG/Shirts/Green/greenArm_short.png" alt="" draggable="false" />
+          <img class="part-arm" src="PNG/Skin/Tint 1/tint1_arm.png" alt="" draggable="false" />
+          <div id="hand-left-wrist" class="wrist-pivot">
+            <img class="part-hand" src="PNG/Skin/Tint 1/tint1_hand.png" alt="" draggable="false" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hand-right-rig" class="hand-rig">
+      <div id="hand-right-anchor" class="hand-anchor">
+        <div id="hand-right-arm" class="arm-unit">
+          <img class="part-sleeve" src="PNG/Shirts/Green/greenArm_short.png" alt="" draggable="false" />
+          <img class="part-arm" src="PNG/Skin/Tint 1/tint1_arm.png" alt="" draggable="false" />
+          <div id="hand-right-wrist" class="wrist-pivot">
+            <img class="part-hand" src="PNG/Skin/Tint 1/tint1_hand.png" alt="" draggable="false" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Game HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-pill">
+        <span class="title">Wonder Shop</span>
+        <span>Counter Items:</span>
+        <span class="hud-badge" id="counter-count">0</span>
+      </div>
+      <div class="controls-bar">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Mouse</kbd> Look (click or drag)</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span><kbd>Esc</kbd> Pause</span>
+      </div>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="interact-prompt"></div>
+    <div id="toast"></div>
+    <div id="held-banner"></div>
+  </div>
+
+  <!-- Pause Menu -->
+  <div id="pause-overlay" role="dialog" aria-modal="true" aria-label="Game Paused">
+    <div class="pause-card">
+      <h2>Paused</h2>
+      <p>
+        Walk around with <strong>WASD</strong>, look with <strong>Mouse</strong>,
+        press <strong>E</strong> to pick up food items from the shelves and place them on the wooden counter.
+      </p>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-primary" type="button">Resume Shop</button>
+        <button id="btn-reset" class="btn-secondary" type="button">Reset Items</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

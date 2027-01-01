@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>دكان العجايب — معاينة شاشة الدكان</title>
+  <style>
+    @font-face {
+      font-family: 'Lalezar';
+      src: url('/assets/fonts/Lalezar-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Tajawal';
+      src: url('/assets/fonts/Tajawal-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Tajawal';
+      src: url('/assets/fonts/Tajawal-ExtraBold.ttf') format('truetype');
+      font-weight: 800;
+      font-style: normal;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #162040;
+      font-family: 'Tajawal', sans-serif;
+    }
+    canvas#scene {
+      display: block;
+      width: 1280px;
+      height: 720px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" width="1280" height="720"></canvas>
+  <script type="module">
+    import { CHARACTERS } from './src/game/characters.js';
+    import { initCharacterAssets, drawCharacter } from './src/game/characterRenderer.js';
+
+    const NAVY = '#162040';
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Failed: ' + src));
+        img.src = src;
+      });
+    }
+
+    await document.fonts.ready;
+    await initCharacterAssets(CHARACTERS);
+
+    // Load baked 2D food & item sprites + Kenney UI Pack elements
+    const spritePaths = {
+      tea: '/assets/sprites/food/cup-tea.png',
+      coffee: '/assets/sprites/food/cup-coffee.png',
+      honey: '/assets/sprites/food/honey.png',
+      croissant: '/assets/sprites/food/croissant.png',
+      donut: '/assets/sprites/food/donut-sprinkles.png',
+      cupcake: '/assets/sprites/food/cupcake.png',
+      cake: '/assets/sprites/food/cake-birthday.png',
+      apple: '/assets/sprites/food/apple.png',
+      grapes: '/assets/sprites/food/grapes.png',
+      cheese: '/assets/sprites/food/cheese.png',
+      lollypop: '/assets/sprites/food/lollypop.png',
+      elixir: '/assets/sprites/food/bottle-oil.png',
+      pancakes: '/assets/sprites/food/pancakes.png',
+      pie: '/assets/sprites/food/pie.png',
+      book: '/assets/sprites/items/book_red.png',
+      hourglass: '/assets/sprites/items/hourglass.png',
+      uiYellow: '/assets/ui/PNG/Yellow/Double/button_rectangle_depth_gloss.png',
+      uiBlue: '/assets/ui/PNG/Blue/Double/button_rectangle_depth_gloss.png',
+      uiGreen: '/assets/ui/PNG/Green/Double/button_rectangle_depth_gloss.png',
+      uiGrey: '/assets/ui/PNG/Grey/Double/button_rectangle_depth_gloss.png',
+    };
+    const imgs = {};
+    await Promise.all(
+      Object.entries(spritePaths).map(async ([k, p]) => {
+        imgs[k] = await loadImage(p);
+      })
+    );
+
+    const W = 1280, H = 720;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    function strokeFillRect(x, y, w, h, r, fill, lw = 4.5) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (lw > 0) { ctx.strokeStyle = NAVY; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    // 1. BACK WALL (warm cream plaster + vertical wood wainscot)
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 480);
+    wallGrad.addColorStop(0, '#f3d49b');
+    wallGrad.addColorStop(0.55, '#ecc27d');
+    wallGrad.addColorStop(1, '#d9a45f');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle warm plaster arches / decorative trim on walls
+    ctx.fillStyle = '#c88d4c';
+    ctx.fillRect(0, 355, W, 160);
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 355);
+    ctx.lineTo(W, 355);
+    ctx.stroke();
+
+    // Vertical wood planks in lower wall
+    ctx.strokeStyle = 'rgba(22,32,64,0.22)';
+    ctx.lineWidth = 2.5;
+    for (let x = 28; x < W; x += 56) {
+      ctx.beginPath();
+      ctx.moveTo(x, 355);
+      ctx.lineTo(x, 515);
+      ctx.stroke();
+    }
+
+    // Ceiling wood beam
+    const beamGrad = ctx.createLinearGradient(0, 0, 0, 56);
+    beamGrad.addColorStop(0, '#6a3c1f');
+    beamGrad.addColorStop(1, '#4d2914');
+    ctx.fillStyle = beamGrad;
+    ctx.fillRect(0, 0, W, 54);
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, 54);
+    ctx.lineTo(W, 54);
+    ctx.stroke();
+
+    // 2. STREET & ARCHED DOORWAY IN THE BACK (Center)
+    const doorX = 438, doorY = 92, doorW = 404, doorH = 385;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(doorX, doorY + doorH);
+    ctx.lineTo(doorX, doorY + 125);
+    ctx.quadraticCurveTo(doorX, doorY, doorX + doorW / 2, doorY);
+    ctx.quadraticCurveTo(doorX + doorW, doorY, doorX + doorW, doorY + 125);
+    ctx.lineTo(doorX + doorW, doorY + doorH);
+    ctx.closePath();
+    ctx.clip();
+
+    // Sunlit Arabian market street sky
+    const skyGrad = ctx.createLinearGradient(0, doorY, 0, doorY + 260);
+    skyGrad.addColorStop(0, '#6ec5f8');
+    skyGrad.addColorStop(0.65, '#bde7ff');
+    skyGrad.addColorStop(1, '#ffe6b3');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(doorX, doorY, doorW, doorH);
+
+    // Warm sun & fluffy cartoon clouds
+    ctx.fillStyle = '#fff3b0';
+    ctx.beginPath();
+    ctx.arc(doorX + 310, doorY + 72, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    for (const [cx, cy, r] of [[doorX + 100, doorY + 84, 24], [doorX + 126, doorY + 78, 28], [doorX + 154, doorY + 86, 22]]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Across-the-street market buildings (terracotta & ochre)
+    strokeFillRect(doorX + 12, doorY + 156, 128, 185, 6, '#e69b6c', 3.5);
+    strokeFillRect(doorX + 148, doorY + 128, 134, 212, 6, '#f2ba77', 3.5);
+    strokeFillRect(doorX + 290, doorY + 162, 114, 178, 6, '#d9845b', 3.5);
+
+    // Arched windows on opposite buildings
+    ctx.fillStyle = '#533529';
+    for (const wx of [doorX + 44, doorX + 90, doorX + 184, doorX + 232, doorX + 325]) {
+      ctx.beginPath();
+      ctx.roundRect(wx, doorY + 182, 24, 38, [12, 12, 3, 3]);
+      ctx.fill();
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Striped market awning across street
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#d84339' : '#fff5df';
+      ctx.fillRect(doorX + 148 + i * 22.3, doorY + 242, 22.3, 24);
+    }
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(doorX + 148, doorY + 242, 134, 24);
+
+    // Cobblestone sunlit street floor
+    ctx.fillStyle = '#d9b584';
+    ctx.fillRect(doorX, doorY + 320, doorW, 75);
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(doorX, doorY + 320);
+    ctx.lineTo(doorX + doorW, doorY + 320);
+    ctx.stroke();
+
+    // Open wooden shop door panels folded slightly inward on left & right of doorway
+    strokeFillRect(doorX - 6, doorY + 105, 42, 285, 4, '#8b4e27', 4);
+    strokeFillRect(doorX + doorW - 36, doorY + 105, 42, 285, 4, '#8b4e27', 4);
+    ctx.restore();
+
+    // Thick wooden arch frame around doorway
+    ctx.save();
+    ctx.strokeStyle = '#6c3b1e';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.moveTo(doorX, doorY + doorH);
+    ctx.lineTo(doorX, doorY + 125);
+    ctx.quadraticCurveTo(doorX, doorY, doorX + doorW / 2, doorY);
+    ctx.quadraticCurveTo(doorX + doorW, doorY, doorX + doorW, doorY + 125);
+    ctx.lineTo(doorX + doorW, doorY + doorH);
+    ctx.stroke();
+
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(doorX - 11, doorY + doorH);
+    ctx.lineTo(doorX - 11, doorY + 125);
+    ctx.quadraticCurveTo(doorX - 11, doorY - 11, doorX + doorW / 2, doorY - 11);
+    ctx.quadraticCurveTo(doorX + doorW + 11, doorY - 11, doorX + doorW + 11, doorY + 125);
+    ctx.lineTo(doorX + doorW + 11, doorY + doorH);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(doorX + 11, doorY + doorH);
+    ctx.lineTo(doorX + 11, doorY + 125);
+    ctx.quadraticCurveTo(doorX + 11, doorY + 11, doorX + doorW / 2, doorY + 11);
+    ctx.quadraticCurveTo(doorX + doorW - 11, doorY + 11, doorX + doorW - 11, doorY + 125);
+    ctx.lineTo(doorX + doorW - 11, doorY + doorH);
+    ctx.stroke();
+    ctx.restore();
+
+    // Hanging shop bell at top of doorway
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(doorX + doorW / 2, doorY + 11);
+    ctx.lineTo(doorX + doorW / 2, doorY + 34);
+    ctx.stroke();
+    ctx.fillStyle = '#f6c23e';
+    ctx.beginPath();
+    ctx.arc(doorX + doorW / 2, doorY + 46, 13, Math.PI, 0);
+    ctx.lineTo(doorX + doorW / 2 + 16, doorY + 56);
+    ctx.lineTo(doorX + doorW / 2 - 16, doorY + 56);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. HANGING BRASS LANTERNS WITH WARM GLOW
+    function drawLantern(lx, ly, chainLen) {
+      // Soft warm radial glow
+      const glow = ctx.createRadialGradient(lx, ly + chainLen + 36, 8, lx, ly + chainLen + 36, 135);
+      glow.addColorStop(0, 'rgba(255, 224, 120, 0.55)');
+      glow.addColorStop(0.5, 'rgba(255, 190, 80, 0.18)');
+      glow.addColorStop(1, 'rgba(255, 180, 60, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(lx, ly + chainLen + 36, 135, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chain
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx, ly + chainLen);
+      ctx.stroke();
+
+      const ty = ly + chainLen;
+      // Lantern top cap
+      ctx.fillStyle = '#d49a2a';
+      ctx.beginPath();
+      ctx.moveTo(lx - 20, ty + 14);
+      ctx.lineTo(lx, ty - 2);
+      ctx.lineTo(lx + 20, ty + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing lantern glass body
+      const glassGrad = ctx.createLinearGradient(lx, ty + 14, lx, ty + 58);
+      glassGrad.addColorStop(0, '#fff7b2');
+      glassGrad.addColorStop(1, '#ffba42');
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.moveTo(lx - 18, ty + 14);
+      ctx.lineTo(lx + 18, ty + 14);
+      ctx.lineTo(lx + 13, ty + 56);
+      ctx.lineTo(lx - 13, ty + 56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Decorative vertical rib
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(lx, ty + 14);
+      ctx.lineTo(lx, ty + 56);
+      ctx.stroke();
+
+      // Bottom finial
+      ctx.fillStyle = '#d49a2a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(lx - 14, ty + 56);
+      ctx.lineTo(lx + 14, ty + 56);
+      ctx.lineTo(lx, ty + 70);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    drawLantern(368, 54, 48);
+    drawLantern(912, 54, 48);
+
+    // 4. LEFT & RIGHT WOODEN SHELVES WITHIN REACH + JARS & PLANTS
+    function drawShelfUnit(x, y, w, h, rowYs) {
+      // Soft drop shadow behind shelf cabinet
+      ctx.fillStyle = 'rgba(22,32,64,0.18)';
+      ctx.beginPath();
+      ctx.roundRect(x + 8, y + 10, w, h, 14);
+      ctx.fill();
+
+      // Back panel
+      strokeFillRect(x, y, w, h, 14, '#7d4623', 5);
+      // Inner recessed backing
+      strokeFillRect(x + 12, y + 12, w - 24, h - 24, 8, '#5c3117', 3.5);
+
+      // Horizontal wood planks
+      for (const ry of rowYs) {
+        const plankGrad = ctx.createLinearGradient(0, ry, 0, ry + 18);
+        plankGrad.addColorStop(0, '#c27e43');
+        plankGrad.addColorStop(1, '#935526');
+        strokeFillRect(x - 6, ry, w + 12, 18, 6, plankGrad, 4);
+      }
+    }
+
+    drawShelfUnit(24, 148, 320, 330, [248, 352, 456]);
+    drawShelfUnit(936, 148, 320, 330, [248, 352, 456]);
+
+    // Decorative glass spice jars on very top of left shelf + potted plants on top of right shelf
+    function drawSpiceJar(jx, jy, color) {
+      ctx.fillStyle = 'rgba(225,245,255,0.6)';
+      strokeFillRect(jx, jy, 34, 44, 9, 'rgba(225,245,255,0.65)', 3.5);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(jx + 5, jy + 16, 24, 23, 5);
+      ctx.fill();
+      strokeFillRect(jx + 5, jy - 8, 24, 11, 4, '#c78b4b', 3.5);
+    }
+    drawSpiceJar(48, 102, '#e65540');
+    drawSpiceJar(92, 102, '#f2b830');
+    drawSpiceJar(136, 102, '#3ba86b');
+
+    function drawPottedPlant(px, py) {
+      // Terracotta pot
+      ctx.fillStyle = '#cc6339';
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(px - 24, py);
+      ctx.lineTo(px + 24, py);
+      ctx.lineTo(px + 18, py + 38);
+      ctx.lineTo(px - 18, py + 38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      strokeFillRect(px - 28, py - 9, 56, 12, 5, '#df7649', 3.5);
+      // Lush cartoon leaves
+      const leaves = [
+        [-22, -26, -0.5, 20, 10],
+        [22, -26, 0.5, 20, 10],
+        [0, -38, 0, 13, 24],
+        [-14, -14, -0.8, 16, 8],
+        [14, -14, 0.8, 16, 8],
+      ];
+      ctx.fillStyle = '#48a856';
+      for (const [dx, dy, rot, rx, ry] of leaves) {
+        ctx.save();
+        ctx.translate(px + dx, py + dy);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    drawPottedPlant(274, 110);
+    drawPottedPlant(1002, 110);
+    drawSpiceJar(1140, 102, '#9b59b6');
+    drawSpiceJar(1186, 102, '#e67e22');
+
+    // Place baked 2D food & item sprites onto the left & right shelves!
+    function drawShelfItem(img, cx, shelfTopY, size = 78) {
+      // Soft contact shadow
+      ctx.fillStyle = 'rgba(22,32,64,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(cx, shelfTopY - 2, size * 0.34, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, cx - size / 2, shelfTopY - size + 6, size, size);
+    }
+
+    // Left shelf items (Drinks, Sweets, Bakery)
+    drawShelfItem(imgs.tea, 86, 248, 80);
+    drawShelfItem(imgs.coffee, 184, 248, 80);
+    drawShelfItem(imgs.honey, 282, 248, 80);
+
+    drawShelfItem(imgs.croissant, 86, 352, 82);
+    drawShelfItem(imgs.donut, 184, 352, 80);
+    drawShelfItem(imgs.cupcake, 282, 352, 80);
+
+    drawShelfItem(imgs.pancakes, 86, 456, 82);
+    drawShelfItem(imgs.pie, 184, 456, 82);
+    drawShelfItem(imgs.cake, 282, 456, 82);
+
+    // Right shelf items (Fruits, Curiosities, Elixirs)
+    drawShelfItem(imgs.apple, 998, 248, 78);
+    drawShelfItem(imgs.grapes, 1096, 248, 80);
+    drawShelfItem(imgs.cheese, 1194, 248, 78);
+
+    drawShelfItem(imgs.lollypop, 998, 352, 80);
+    drawShelfItem(imgs.elixir, 1096, 352, 80);
+    drawShelfItem(imgs.hourglass, 1194, 352, 78);
+
+    drawShelfItem(imgs.book, 1046, 456, 82);
+    drawShelfItem(imgs.cupcake, 1152, 456, 78);
+
+    // 5. CUSTOMER STANDING WAIST-UP BEHIND THE COUNTER (Facing Player!)
+    // Feature Misbah the Djinn (index 2) so the shop feels magical and vibrant!
+    const activeChar = CHARACTERS[2];
+    drawCharacter(ctx, activeChar, {
+      x: 640,
+      bottomY: 516,
+      scale: 0.96,
+      expression: 'happy',
+      blink: false,
+      time: 1.2,
+      outlineWidth: 5.5,
+    });
+
+    // 6. WOODEN COUNTER IN FRONT (First-person perspective trapezoid)
+    const counterTopY = 472;
+    const counterFrontY = 636;
+
+    // Counter top surface
+    const cTopGrad = ctx.createLinearGradient(0, counterTopY, 0, counterFrontY);
+    cTopGrad.addColorStop(0, '#c98647');
+    cTopGrad.addColorStop(0.6, '#b06d35');
+    cTopGrad.addColorStop(1, '#8f5222');
+    ctx.fillStyle = cTopGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, counterTopY + 12);
+    ctx.lineTo(W, counterTopY + 12);
+    ctx.lineTo(W, counterFrontY);
+    ctx.lineTo(0, counterFrontY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle wood grain plank lines in perspective
+    ctx.strokeStyle = 'rgba(22,32,64,0.18)';
+    ctx.lineWidth = 3;
+    for (const py of [518, 566, 610]) {
+      ctx.beginPath();
+      ctx.moveTo(0, py);
+      ctx.lineTo(W, py);
+      ctx.stroke();
+    }
+
+    // Thick navy counter top edge
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, counterTopY + 12);
+    ctx.lineTo(W, counterTopY + 12);
+    ctx.stroke();
+
+    // Counter front lip (closest to shopkeeper)
+    const lipGrad = ctx.createLinearGradient(0, counterFrontY, 0, H);
+    lipGrad.addColorStop(0, '#78411b');
+    lipGrad.addColorStop(1, '#542b10');
+    ctx.fillStyle = lipGrad;
+    ctx.fillRect(0, counterFrontY, W, H - counterFrontY);
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, counterFrontY);
+    ctx.lineTo(W, counterFrontY);
+    ctx.stroke();
+
+    // Center Serving / Combining Wooden Tray on the counter!
+    ctx.fillStyle = 'rgba(22,32,64,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(640, 566, 178, 52, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const trayGrad = ctx.createLinearGradient(0, 504, 0, 606);
+    trayGrad.addColorStop(0, '#f4d69c');
+    trayGrad.addColorStop(1, '#d9ab62');
+    ctx.fillStyle = trayGrad;
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(640, 556, 172, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner tray rim
+    ctx.strokeStyle = '#9c682b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(640, 556, 152, 38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Items currently being combined on the tray: Mint Tea + Golden Honey!
+    ctx.drawImage(imgs.tea, 540, 488, 92, 92);
+    ctx.drawImage(imgs.honey, 646, 486, 92, 92);
+
+    // Glowing "+" combine badge between them
+    ctx.fillStyle = '#ffd65a';
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(640, 540, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = NAVY;
+    ctx.font = '800 24px Tajawal';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+', 640, 541);
+
+    // Brass coin dish on right side of counter
+    ctx.fillStyle = '#e5a93c';
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.ellipse(985, 554, 58, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Stacked golden coins
+    for (const [cx, cy] of [[972, 548], [992, 544], [984, 536]]) {
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 18, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Open recipe book corner on left side of counter (clearly separated from left hand)
+    ctx.drawImage(imgs.book, 128, 480, 96, 96);
+
+    // 7. SHOPKEEPER'S HANDS IN FIRST PERSON (Foreground bottom left & right!)
+    function drawPlayerHand(side) {
+      ctx.save();
+      if (side === 'right') {
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+      }
+      // Rolled-up cream/teal shopkeeper sleeve entering from bottom corner
+      ctx.fillStyle = '#2c7a7b';
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(70, H + 10);
+      ctx.quadraticCurveTo(135, 650, 210, 628);
+      ctx.lineTo(248, 692);
+      ctx.lineTo(148, H + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cream folded cuff
+      ctx.fillStyle = '#fff3d6';
+      ctx.beginPath();
+      ctx.roundRect(194, 614, 48, 76, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Warm cartoon hand resting on counter front
+      ctx.fillStyle = '#f2be8c';
+      ctx.beginPath();
+      ctx.ellipse(276, 636, 56, 38, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Thumb & curled fingers detail
+      ctx.beginPath();
+      ctx.ellipse(314, 612, 24, 14, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(278, 626);
+      ctx.lineTo(314, 632);
+      ctx.moveTo(274, 642);
+      ctx.lineTo(308, 648);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+    drawPlayerHand('left');
+    drawPlayerHand('right');
+
+    // 8. SPEECH BUBBLE (Riddle / Order from Customer!)
+    const bx = 742, by = 114, bw = 376, bh = 138;
+    ctx.fillStyle = 'rgba(22,32,64,0.22)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 6, by + 8, bw, bh, 22);
+    ctx.fill();
+
+    ctx.fillStyle = '#fffdf5';
+    ctx.strokeStyle = NAVY;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    // Speech bubble pointer tail toward customer
+    ctx.beginPath();
+    ctx.moveTo(bx + 2, by + 82);
+    ctx.lineTo(bx - 28, by + 104);
+    ctx.lineTo(bx + 18, by + 114);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Clean interior seam cover
+    ctx.fillStyle = '#fffdf5';
+    ctx.fillRect(bx + 2, by + 78, 18, 38);
+
+    // Bubble content: Character name + funny Arabic riddle + requested combo icons
+    ctx.fillStyle = '#1fa6a6';
+    ctx.font = '800 15px Tajawal';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('مصباح — الجني العجيب', bx + bw - 20, by + 12);
+
+    ctx.fillStyle = NAVY;
+    ctx.font = '400 25px Lalezar';
+    ctx.fillText('«أبي شاي بالنعناع وعسل ذهبي!»', bx + bw - 20, by + 34);
+
+    // Requested item chips inside bubble
+    strokeFillRect(bx + bw - 122, by + 76, 102, 48, 12, '#fff1cc', 3);
+    ctx.drawImage(imgs.tea, bx + bw - 116, by + 77, 44, 44);
+    ctx.drawImage(imgs.honey, bx + bw - 70, by + 77, 44, 44);
+
+    // Patience bar inside bubble
+    strokeFillRect(bx + 20, by + 94, 214, 22, 11, '#e6d5b8', 3);
+    strokeFillRect(bx + 23, by + 97, 164, 16, 8, '#46c36c', 0);
+    ctx.fillStyle = NAVY;
+    ctx.font = '800 14px Tajawal';
+    ctx.textAlign = 'left';
+    ctx.fillText('الصبر', bx + 22, by + 74);
+
+    // 9. TOP HUD (Using Kenney UI Pack buttons/panels!)
+    function drawKenneyPill(img, x, y, w, h, text, font = '400 24px Lalezar', color = NAVY) {
+      ctx.drawImage(img, x, y, w, h);
+      ctx.fillStyle = color;
+      ctx.font = font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + w / 2, y + h / 2 - 2);
+    }
+
+    // Top-right (RTL primary): Coins & Level
+    drawKenneyPill(imgs.uiYellow, W - 210, 12, 192, 54, '🪙 450 دينار');
+    drawKenneyPill(imgs.uiGreen, W - 386, 12, 164, 54, 'المستوى 1', '400 24px Lalezar', '#ffffff');
+
+    // Top-left (utility controls): Fullscreen, Language, Recipe Book
+    drawKenneyPill(imgs.uiBlue, 18, 12, 72, 54, '⛶', '700 24px Tajawal', '#ffffff');
+    drawKenneyPill(imgs.uiGrey, 100, 12, 82, 54, 'EN', '800 20px Tajawal', NAVY);
+    drawKenneyPill(imgs.uiYellow, 192, 12, 146, 54, '📖 الوصفات', '400 22px Lalezar', NAVY);
+
+    // Subtle warm sunlit vignette around edges
+    const vig = ctx.createRadialGradient(W / 2, H / 2, 340, W / 2, H / 2, 760);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(22,32,64,0.22)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    window.__PREVIEW_READY__ = true;
+  </script>
+</body>
+</html>

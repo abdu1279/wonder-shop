@@ -1,0 +1,7 @@
+node_modules/
+dist/
+raw_assets/
+items_contact.png
+parts_ref.png
+food_baked_sheet.png
+.DS_Store

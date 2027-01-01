@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>دكان العجايب — ورقة الشخصيات العشر</title>
+  <style>
+    @font-face {
+      font-family: 'Lalezar';
+      src: url('/assets/fonts/Lalezar-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Tajawal';
+      src: url('/assets/fonts/Tajawal-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Tajawal';
+      src: url('/assets/fonts/Tajawal-ExtraBold.ttf') format('truetype');
+      font-weight: 800;
+      font-style: normal;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1600px;
+      height: 1060px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #fff7e2 0%, #f5dfb4 65%, #e5c38c 100%);
+      font-family: 'Tajawal', sans-serif;
+      color: #162040;
+      padding: 18px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #6e3f23 0%, #4e2a15 100%);
+      border: 4px solid #162040;
+      border-radius: 18px;
+      padding: 8px 24px;
+      box-shadow: 0 5px 0 #162040;
+      color: #fff6dc;
+    }
+    header h1 {
+      font-family: 'Lalezar', cursive;
+      font-size: 42px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      text-shadow: 0 3px 0 #162040;
+      color: #ffd65a;
+      line-height: 1.1;
+    }
+    header .sub {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffefd0;
+      opacity: 0.95;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      flex: 1;
+    }
+    .card {
+      background: linear-gradient(180deg, #fffbf0 0%, #fbe9c5 100%);
+      border: 4px solid #162040;
+      border-radius: 18px;
+      box-shadow: 0 5px 0 #162040;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .portrait-wrap {
+      position: relative;
+      height: 256px;
+      background: radial-gradient(circle at 50% 35%, #fff5d8 0%, #f1d39d 100%);
+      border-bottom: 4px solid #162040;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .portrait-wrap::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 18px;
+      background: linear-gradient(180deg, #b5723c 0%, #874e24 100%);
+      border-top: 3.5px solid #162040;
+      z-index: 3;
+    }
+    .portrait-wrap canvas {
+      width: 232px;
+      height: 244px;
+      position: relative;
+      z-index: 2;
+      margin-bottom: 4px;
+    }
+    .role-pill {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 4;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 3px 11px;
+      border-radius: 999px;
+      border: 2.5px solid #162040;
+      box-shadow: 0 2px 0 #162040;
+    }
+    .info {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      justify-content: center;
+    }
+    .name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .name-ar {
+      font-family: 'Lalezar', cursive;
+      font-size: 28px;
+      line-height: 1.0;
+      color: #162040;
+    }
+    .name-en {
+      font-size: 13px;
+      font-weight: 800;
+      color: #6b5239;
+      direction: ltr;
+    }
+    .line-ar {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #462a16;
+      background: #fff7e2;
+      border: 2px solid #d5b482;
+      border-radius: 10px;
+      padding: 6px 9px;
+    }
+    .expr-strip {
+      background: #fff9ea;
+      border: 4px solid #162040;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 #162040;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 152px;
+    }
+    .expr-title {
+      width: 240px;
+      flex-shrink: 0;
+    }
+    .expr-title h2 {
+      font-family: 'Lalezar', cursive;
+      font-size: 25px;
+      font-weight: 400;
+      color: #162040;
+    }
+    .expr-title p {
+      font-size: 13px;
+      font-weight: 700;
+      color: #5f422b;
+      line-height: 1.35;
+    }
+    .expr-items {
+      display: flex;
+      gap: 14px;
+      flex: 1;
+      justify-content: space-around;
+    }
+    .expr-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f9e7c3;
+      border: 3px solid #162040;
+      border-radius: 14px;
+      padding: 4px 12px 4px 8px;
+    }
+    .expr-box canvas {
+      width: 112px;
+      height: 118px;
+    }
+    .expr-label {
+      font-family: 'Lalezar', cursive;
+      font-size: 21px;
+      color: #162040;
+    }
+    .expr-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b4c30;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>دكان العجايب — شخصيات الزبائن العشرة</h1>
+    <div class="sub">Wonder Shop · 10 Modular Characters (Kenney CC0 + Fixed Anchors + Thick Navy Outlines)</div>
+  </header>
+  <main class="grid" id="grid"></main>
+  <section class="expr-strip">
+    <div class="expr-title">
+      <h2>التعابير والحركة الحيّة</h2>
+      <p>سعيد · منتظر · منزعج · غاضب + رمش وتنفس مستمر لكل شخصية</p>
+    </div>
+    <div class="expr-items" id="exprs"></div>
+  </section>
+
+  <script type="module">
+    import { CHARACTERS } from './src/game/characters.js';
+    import { initCharacterAssets, drawCharacter } from './src/game/characterRenderer.js';
+
+    await document.fonts.ready;
+    await initCharacterAssets(CHARACTERS);
+
+    const grid = document.getElementById('grid');
+    const defaultExprs = ['annoyed', 'happy', 'happy', 'waiting', 'waiting', 'happy', 'happy', 'annoyed', 'happy', 'happy'];
+
+    CHARACTERS.forEach((char, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="portrait-wrap">
+          <span class="role-pill" style="background:${char.badgeColor}">${char.roleAr}</span>
+          <canvas width="380" height="400"></canvas>
+        </div>
+        <div class="info">
+          <div class="name-row">
+            <span class="name-ar">${char.nameAr}</span>
+            <span class="name-en">${char.roleEn}</span>
+          </div>
+          <div class="line-ar">«${char.lineAr}»</div>
+        </div>
+      `;
+      grid.appendChild(card);
+      const canvas = card.querySelector('canvas');
+      const ctx = canvas.getContext('2d');
+      drawCharacter(ctx, char, {
+        x: 190,
+        bottomY: 400,
+        scale: 0.94,
+        expression: defaultExprs[idx] || 'happy',
+        blink: false,
+        time: idx * 0.7,
+        outlineWidth: 5.5,
+      });
+    });
+
+    // Bottom expression showcase using Picky Grandma (Um Salma) & Haggler (Abu Fahd)
+    const exprSpecs = [
+      { char: CHARACTERS[0], expr: 'happy', blink: false, ar: 'سعيد', en: 'Happy' },
+      { char: CHARACTERS[0], expr: 'waiting', blink: false, ar: 'منتظر', en: 'Waiting' },
+      { char: CHARACTERS[0], expr: 'annoyed', blink: false, ar: 'منزعج', en: 'Annoyed' },
+      { char: CHARACTERS[0], expr: 'angry', blink: false, ar: 'غاضب', en: 'Angry' },
+      { char: CHARACTERS[3], expr: 'happy', blink: true, ar: 'رمش', en: 'Blinking' },
+    ];
+    const exprWrap = document.getElementById('exprs');
+    exprSpecs.forEach((spec) => {
+      const box = document.createElement('div');
+      box.className = 'expr-box';
+      box.innerHTML = `
+        <canvas width="220" height="232"></canvas>
+        <div>
+          <div class="expr-label">${spec.ar}</div>
+          <div class="expr-sub">${spec.en}</div>
+        </div>
+      `;
+      exprWrap.appendChild(box);
+      const c = box.querySelector('canvas');
+      const ctx = c.getContext('2d');
+      // Zoom in on head + shoulders so expressions are crystal clear
+      drawCharacter(ctx, spec.char, {
+        x: 110,
+        bottomY: 318,
+        scale: 0.85,
+        expression: spec.expr,
+        blink: spec.blink,
+        time: 0.5,
+        outlineWidth: 5,
+      });
+    });
+
+    window.__PREVIEW_READY__ = true;
+  </script>
+</body>
+</html>
