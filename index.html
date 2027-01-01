@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Wonder Shop — 2D Cooking Game</title>
+  <title>دكان العجايب — لعبة الطبخ</title>
   <style>
     @font-face { font-family: 'Lalezar'; src: url('./assets/fonts/Lalezar-Regular.ttf') format('truetype'); font-weight: 400; }
     @font-face { font-family: 'Tajawal'; src: url('./assets/fonts/Tajawal-Bold.ttf') format('truetype'); font-weight: 700; }
@@ -12,46 +12,71 @@
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
+  <!-- شاشة البداية -->
+  <div id="start-screen" class="start-screen open" role="dialog" aria-modal="true" aria-label="دكان العجايب">
+    <div class="start-card">
+      <div class="start-foods" aria-hidden="true">
+        <img src="./assets/sprites/food/pancakes.png" alt="" />
+        <img src="./assets/sprites/food/burger-cheese.png" alt="" />
+        <img src="./assets/sprites/food/pizza.png" alt="" />
+        <img src="./assets/sprites/food/cake-birthday.png" alt="" />
+      </div>
+      <h1 class="start-title">دكان العجايب</h1>
+      <p class="start-subtitle">جهّز أشهى الأطباق، قطّع واطبخ واخبز وقدّم الطلبات قبل انتهاء الوقت!</p>
+      <div class="start-tips">
+        <span>🥗 اختر أو اسحب المكونات</span>
+        <span>🍳 قطّع واطبخ واخبز</span>
+        <span>⭐ قدّم واجمع العملات والنجوم</span>
+      </div>
+      <button id="btn-start" class="start-btn" type="button">ابدأ اللعبة</button>
+    </div>
+  </div>
+
   <div id="app">
-    <!-- TOP BAR: Customer Order, Required Ingredients, Timer, Coins, Stars -->
+    <!-- الشريط العلوي: الطلبات، الوقت، العملات، النجوم، النقاط -->
     <header class="top-bar">
       <div class="brand-group">
-        <span class="brand-title">Wonder Shop</span>
+        <span class="brand-title">دكان العجايب</span>
       </div>
 
-      <div class="top-order-strip" id="top-order-strip">
-        <img id="order-dish-img" class="top-order-dish" src="./assets/sprites/food/pancakes.png" alt="Order dish" />
+      <div class="top-order-strip" id="top-order-strip" aria-label="الطلبات">
+        <img id="order-dish-img" class="top-order-dish" src="./assets/sprites/food/pancakes.png" alt="الطبق المطلوب" />
         <div class="top-order-info">
-          <div id="order-dish-name" class="top-order-name">Honey Pancakes</div>
+          <div class="order-title-row">
+            <span class="order-tag">الطلبات</span>
+            <span id="order-dish-name" class="top-order-name">بانكيك بالعسل</span>
+          </div>
           <div id="order-req-icons" class="top-order-icons"></div>
         </div>
         <div class="timer-wrap">
-          <div id="timer-text" class="timer-label">42s</div>
+          <div class="timer-label">الوقت: <bdi id="timer-text" dir="ltr">42</bdi> ث</div>
           <div class="timer-track"><div id="timer-fill" class="timer-fill"></div></div>
         </div>
       </div>
 
       <div class="stats-group">
-        <div class="stat-pill" title="Coins">🪙 <span id="coins-val">0</span></div>
-        <div class="stat-pill" title="Stars">⭐ <span id="stars-val">0</span></div>
-        <button id="btn-upgrades" class="nav-btn gold" type="button">Upgrades</button>
-        <button id="btn-recipes" class="nav-btn" type="button">Recipes</button>
+        <div class="stat-pill" title="العملات">🪙 <span class="stat-lbl">العملات</span> <bdi id="coins-val" dir="ltr">60</bdi></div>
+        <div class="stat-pill" title="النجوم">⭐ <span class="stat-lbl">النجوم</span> <bdi id="stars-val" dir="ltr">0</bdi></div>
+        <div class="stat-pill" title="النقاط">🏆 <span class="stat-lbl">النقاط</span> <bdi id="score-val" dir="ltr">0</bdi></div>
+        <button id="btn-upgrades" class="nav-btn gold" type="button">الترقيات</button>
+        <button id="btn-recipes" class="nav-btn" type="button">الوصفات</button>
+        <button id="btn-pause" class="nav-btn pause" type="button">إيقاف مؤقت</button>
       </div>
     </header>
 
-    <!-- CENTER STAGE: Left Chef | Center Kitchen Counter | Right Customer Panel -->
+    <!-- ساحة المطبخ: الشيف | الكاونتر والمحطات | الزبون والطلب -->
     <main class="stage">
-      <!-- LEFT: 2D Chef Character -->
+      <!-- الشيف -->
       <aside class="side-card chef-panel">
-        <div class="side-header">Chef Karim</div>
+        <div class="side-header">الشيف كريم</div>
         <div class="chef-stage">
-          <div id="chef-bubble" class="chef-bubble">Pick or drag ingredients!</div>
+          <div id="chef-bubble" class="chef-bubble">اختر أو اسحب المكونات!</div>
           <canvas id="chef-canvas" width="380" height="400"></canvas>
         </div>
       </aside>
 
-      <!-- CENTER: Kitchen Wall + Large Cooking Counter with 4 Stations -->
-      <section class="kitchen-center" aria-label="Kitchen Counter">
+      <!-- الكاونتر الرئيسي في الوسط مع 4 محطات -->
+      <section class="kitchen-center" aria-label="كاونتر المطبخ">
         <div class="kitchen-wall">
           <div class="wall-shelf" aria-hidden="true">
             <img class="shelf-prop" src="./assets/sprites/food/honey.png" alt="" />
@@ -64,27 +89,27 @@
         </div>
 
         <div class="counter-surface">
-          <!-- Station 1: Cutting Board -->
+          <!-- محطة 1: لوح التقطيع -->
           <div class="station station-cutting" id="station-cutting" data-station="cutting">
             <div class="station-head">
-              <span class="station-title">Cutting Board</span>
-              <span class="station-status" id="status-cutting">Empty</span>
+              <span class="station-title">لوح التقطيع</span>
+              <span class="station-status" id="status-cutting">فارغ</span>
             </div>
             <div class="station-body">
               <div class="station-prop-bg"></div>
               <div class="fx-layer"><span class="chop-knife">🔪</span></div>
               <div class="station-items" id="items-cutting">
-                <span class="station-hint">Drop or click to Chop</span>
+                <span class="station-hint">اسحب أو انقر للتقطيع</span>
               </div>
             </div>
             <div class="progress-track"><div class="progress-fill" id="prog-cutting"></div></div>
           </div>
 
-          <!-- Station 2: Frying Pan -->
+          <!-- محطة 2: المقلاة -->
           <div class="station station-pan" id="station-pan" data-station="pan">
             <div class="station-head">
-              <span class="station-title">Frying Pan</span>
-              <span class="station-status" id="status-pan">Empty</span>
+              <span class="station-title">المقلاة</span>
+              <span class="station-status" id="status-pan">فارغ</span>
             </div>
             <div class="station-body">
               <div class="station-prop-bg"></div>
@@ -97,17 +122,17 @@
                 <span class="steam s3"></span>
               </div>
               <div class="station-items" id="items-pan">
-                <span class="station-hint">Drop or click to Cook</span>
+                <span class="station-hint">اسحب أو انقر للطبخ</span>
               </div>
             </div>
             <div class="progress-track"><div class="progress-fill" id="prog-pan"></div></div>
           </div>
 
-          <!-- Station 3: Warm Oven -->
+          <!-- محطة 3: الفرن الساخن -->
           <div class="station station-oven" id="station-oven" data-station="oven">
             <div class="station-head">
-              <span class="station-title">Warm Oven</span>
-              <span class="station-status" id="status-oven">Empty</span>
+              <span class="station-title">الفرن الساخن</span>
+              <span class="station-status" id="status-oven">فارغ</span>
             </div>
             <div class="station-body">
               <div class="station-prop-bg"></div>
@@ -117,22 +142,22 @@
                 <span class="steam s3"></span>
               </div>
               <div class="station-items" id="items-oven">
-                <span class="station-hint">Drop or click to Bake</span>
+                <span class="station-hint">اسحب أو انقر للخَبز</span>
               </div>
             </div>
             <div class="progress-track"><div class="progress-fill" id="prog-oven"></div></div>
           </div>
 
-          <!-- Station 4: Serving Plate -->
+          <!-- محطة 4: طبق التقديم -->
           <div class="station station-plate" id="station-plate" data-station="plate">
             <div class="station-head">
-              <span class="station-title">Serving Plate</span>
-              <span class="station-status" id="status-plate">0/2</span>
+              <span class="station-title">طبق التقديم</span>
+              <span class="station-status" id="status-plate"><bdi dir="ltr">0/2</bdi></span>
             </div>
             <div class="station-body">
               <div class="station-prop-bg"></div>
               <div class="station-items" id="items-plate">
-                <span class="station-hint">Assemble meal here</span>
+                <span class="station-hint">جمّع الوجبة هنا</span>
               </div>
             </div>
             <div class="progress-track"><div class="progress-fill" id="prog-plate"></div></div>
@@ -140,53 +165,71 @@
         </div>
       </section>
 
-      <!-- RIGHT: Customer & Order Steps Panel -->
+      <!-- لوحة الزبون والطلب -->
       <aside class="side-card customer-panel">
-        <div class="side-header" id="customer-name-header">Customer</div>
+        <div class="side-header" id="customer-name-header">الزبون</div>
         <div class="customer-stage" id="customer-stage">
-          <span class="customer-badge" id="customer-role-badge">Guest</span>
+          <span class="customer-badge" id="customer-role-badge">الزبون</span>
           <canvas id="customer-canvas" width="380" height="400"></canvas>
         </div>
         <div class="customer-body">
-          <div class="customer-speech" id="customer-speech">I'd love a fresh meal!</div>
+          <div class="customer-speech" id="customer-speech">«أريد وجبة طازجة ولذيذة!»</div>
           <div class="steps-list" id="steps-list"></div>
         </div>
       </aside>
     </main>
 
-    <!-- BOTTOM: Ingredient Tray + Action Buttons -->
+    <!-- الشريط السفلي: المكونات + أزرار التحكم -->
     <footer class="bottom-dock">
-      <div class="ingredient-tray" id="ingredient-tray" aria-label="Ingredients"></div>
+      <div class="tray-header-badge">المكونات</div>
+      <div class="ingredient-tray" id="ingredient-tray" aria-label="المكونات"></div>
       <div class="action-bar">
-        <button id="btn-chop"  class="act-btn chop"  type="button">Chop</button>
-        <button id="btn-cook"  class="act-btn cook"  type="button">Cook</button>
-        <button id="btn-bake"  class="act-btn bake"  type="button">Bake</button>
-        <button id="btn-serve" class="act-btn serve" type="button">Serve</button>
-        <button id="btn-clear" class="act-btn clear" type="button" title="Clear Plate & Stations">Clear</button>
+        <button id="btn-chop"  class="act-btn chop"  type="button">تقطيع</button>
+        <button id="btn-cook"  class="act-btn cook"  type="button">طبخ</button>
+        <button id="btn-bake"  class="act-btn bake"  type="button">خَبز</button>
+        <button id="btn-serve" class="act-btn serve" type="button">تقديم</button>
+        <button id="btn-clear" class="act-btn clear" type="button" title="مسح المحطات">مسح</button>
       </div>
     </footer>
   </div>
 
-  <!-- Floating Reward / Feedback Popup -->
+  <!-- إشعار المكافآت -->
   <div id="reward-popup"></div>
 
-  <!-- Kitchen Upgrades Modal -->
-  <div id="modal-upgrades" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Kitchen Upgrades">
+  <!-- نافذة الإيقاف المؤقت -->
+  <div id="modal-pause" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="إيقاف مؤقت">
+    <div class="modal-card pause-modal-card">
+      <div class="modal-head">
+        <h2>إيقاف مؤقت</h2>
+        <button class="modal-close" data-close="modal-pause" type="button" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="pause-modal-body">
+        <p class="pause-desc">خذ استراحة قصيرة! يمكنك متابعة الطبخ أو إعادة اللعب من جديد.</p>
+        <div class="pause-btn-stack">
+          <button id="btn-continue" class="start-btn" type="button">متابعة</button>
+          <button id="btn-restart" class="restart-btn" type="button">إعادة اللعب</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة ترقيات المطبخ -->
+  <div id="modal-upgrades" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="ترقيات المطبخ">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Kitchen Upgrades</h2>
-        <button class="modal-close" data-close="modal-upgrades" type="button">✕</button>
+        <h2>ترقيات المطبخ</h2>
+        <button class="modal-close" data-close="modal-upgrades" type="button" aria-label="إغلاق">✕</button>
       </div>
       <div class="modal-list" id="upgrades-list"></div>
     </div>
   </div>
 
-  <!-- Recipes Unlock Modal -->
-  <div id="modal-recipes" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Recipe Book">
+  <!-- نافذة كتاب الوصفات -->
+  <div id="modal-recipes" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="كتاب الوصفات">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Recipe Book & Unlocks</h2>
-        <button class="modal-close" data-close="modal-recipes" type="button">✕</button>
+        <h2>كتاب الوصفات</h2>
+        <button class="modal-close" data-close="modal-recipes" type="button" aria-label="إغلاق">✕</button>
       </div>
       <div class="modal-list" id="recipes-list"></div>
     </div>

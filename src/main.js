@@ -1,11 +1,14 @@
-// Wonder Shop — Bright 2D Cartoon Cooking Game
-// Mouse & touch only. Fixed 2D kitchen view with Chef, 4 Cooking Stations, Customer Panel, Upgrades & Recipes.
+// دكان العجايب — لعبة الطبخ ثنائية الأبعاد بالعربية (RTL)
+// تحكم كامل بالفأرة واللمس: اختر أو اسحب المكونات، قطّع، اطبخ، اخبز، وقدّم الطلبات!
 
 import { CHEF_CHARACTER, CHARACTERS } from './game/characters.js';
 import { initCharacterAssets, drawCharacter } from './game/characterRenderer.js';
 import { INGREDIENTS, RECIPES, UPGRADES, STATION_META } from './game/recipes.js';
 
-// ================= DOM REFERENCES =================
+// ================= مراجع العناصر =================
+const startScreen = document.getElementById('start-screen');
+const btnStart = document.getElementById('btn-start');
+
 const orderDishImg = document.getElementById('order-dish-img');
 const orderDishName = document.getElementById('order-dish-name');
 const orderReqIcons = document.getElementById('order-req-icons');
@@ -13,6 +16,7 @@ const timerText = document.getElementById('timer-text');
 const timerFill = document.getElementById('timer-fill');
 const coinsVal = document.getElementById('coins-val');
 const starsVal = document.getElementById('stars-val');
+const scoreVal = document.getElementById('score-val');
 
 const chefCanvas = document.getElementById('chef-canvas');
 const chefCtx = chefCanvas.getContext('2d');
@@ -35,13 +39,18 @@ const btnClear = document.getElementById('btn-clear');
 
 const btnUpgrades = document.getElementById('btn-upgrades');
 const btnRecipes = document.getElementById('btn-recipes');
+const btnPause = document.getElementById('btn-pause');
+const btnContinue = document.getElementById('btn-continue');
+const btnRestart = document.getElementById('btn-restart');
+
+const modalPause = document.getElementById('modal-pause');
 const modalUpgrades = document.getElementById('modal-upgrades');
 const modalRecipes = document.getElementById('modal-recipes');
 const upgradesList = document.getElementById('upgrades-list');
 const recipesList = document.getElementById('recipes-list');
 const rewardPopup = document.getElementById('reward-popup');
 
-// Kenney UI Pack audio
+// مؤثرات صوتية من حزمة Kenney UI Pack
 const sfxTap = new Audio('./assets/ui/Sounds/tap-a.ogg');
 const sfxClick = new Audio('./assets/ui/Sounds/click-a.ogg');
 const sfxSwitch = new Audio('./assets/ui/Sounds/switch-a.ogg');
@@ -54,12 +63,15 @@ function playSound(audio) {
   audio.play().catch(() => {});
 }
 
-// ================= GAME STATE =================
-const STORAGE_KEY = 'wonder_shop_2d_save_v1';
+// ================= حالة اللعبة =================
+const STORAGE_KEY = 'wonder_shop_ar_save_v1';
 
 const state = {
+  started: false,
+  paused: false,
   coins: 60,
   stars: 0,
+  score: 0,
   ordersServed: 0,
   unlockedRecipes: RECIPES.filter((r) => r.unlockCost === 0).map((r) => r.id),
   upgrades: { knife: 0, pan: 0, oven: 0, tips: 0 },
@@ -78,10 +90,10 @@ const state = {
   orderTransitioning: false,
 
   stations: {
-    cutting: { item: null, status: 'empty', progress: 0 }, // empty | loaded | working | ready
+    cutting: { item: null, status: 'empty', progress: 0 },
     pan:     { item: null, status: 'empty', progress: 0 },
     oven:    { item: null, status: 'empty', progress: 0 },
-    plate:   { items: [] }, // [{ ingredient, preparedAt }]
+    plate:   { items: [] },
   },
 };
 
@@ -92,6 +104,7 @@ function loadSave() {
     const saved = JSON.parse(raw);
     if (typeof saved.coins === 'number') state.coins = saved.coins;
     if (typeof saved.stars === 'number') state.stars = saved.stars;
+    if (typeof saved.score === 'number') state.score = saved.score;
     if (typeof saved.ordersServed === 'number') state.ordersServed = saved.ordersServed;
     if (Array.isArray(saved.unlockedRecipes) && saved.unlockedRecipes.length > 0) {
       state.unlockedRecipes = saved.unlockedRecipes;
@@ -100,7 +113,7 @@ function loadSave() {
       state.upgrades = { ...state.upgrades, ...saved.upgrades };
     }
   } catch {
-    // Ignore corrupted storage
+    // تجاهل أي بيانات تالفة
   }
 }
 
@@ -111,23 +124,24 @@ function writeSave() {
       JSON.stringify({
         coins: state.coins,
         stars: state.stars,
+        score: state.score,
         ordersServed: state.ordersServed,
         unlockedRecipes: state.unlockedRecipes,
         upgrades: state.upgrades,
       })
     );
   } catch {
-    // Ignore storage quota errors
+    // تجاهل امتلاء التخزين المحلي
   }
 }
 
-// ================= POPUP & CHEF SPEECH =================
+// ================= الإشعارات وفقاعة الشيف =================
 let popupTimer = 0;
-function showPopup(text, isError = false) {
-  rewardPopup.textContent = text;
+function showPopup(htmlText, isError = false) {
+  rewardPopup.innerHTML = htmlText;
   rewardPopup.classList.toggle('error', isError);
   rewardPopup.classList.add('show');
-  popupTimer = 1.9;
+  popupTimer = 2.0;
 }
 
 function setChefNote(text, expr = 'happy') {
@@ -136,7 +150,7 @@ function setChefNote(text, expr = 'happy') {
   state.chefMoodTimer = 2.0;
 }
 
-// ================= ORDER MANAGEMENT =================
+// ================= إدارة الطلبات =================
 let customerIdx = 0;
 let recipeIdx = 0;
 
@@ -160,15 +174,36 @@ function startNextOrder(deterministic = false) {
   state.orderTransitioning = false;
 
   clearAllStations(false);
-  customerNameHeader.textContent = customer.nameEn;
-  customerRoleBadge.textContent = customer.roleEn;
+  customerNameHeader.textContent = `الزبون: ${customer.nameAr}`;
+  customerRoleBadge.textContent = customer.roleAr;
   customerRoleBadge.style.background = customer.badgeColor;
-  customerSpeech.textContent = `"${customer.lineEn}"`;
+  customerSpeech.textContent = `«${customer.lineAr}»`;
 
-  setChefNote(`Let's make ${recipe.name}!`, 'happy');
+  setChefNote(`لنحضّر ${recipe.name}!`, 'happy');
   renderOrderUI();
   renderIngredientTray();
   renderStationsUI();
+}
+
+function restartGame() {
+  state.coins = 60;
+  state.stars = 0;
+  state.score = 0;
+  state.ordersServed = 0;
+  state.unlockedRecipes = RECIPES.filter((r) => r.unlockCost === 0).map((r) => r.id);
+  state.upgrades = { knife: 0, pan: 0, oven: 0, tips: 0 };
+  customerIdx = 0;
+  recipeIdx = 0;
+  writeSave();
+  updateStatsUI();
+  setPaused(false);
+  startNextOrder(true);
+  showPopup('تمت إعادة اللعب من البداية!');
+}
+
+function setPaused(paused) {
+  state.paused = paused;
+  modalPause.classList.toggle('open', paused);
 }
 
 function clearAllStations(notify = true) {
@@ -179,7 +214,7 @@ function clearAllStations(notify = true) {
   state.selectedIngredient = null;
   if (notify) {
     state.mistakesThisOrder++;
-    setChefNote('Counter cleared! Fresh start.', 'waiting');
+    setChefNote('تم تنظيف الكاونتر! لنبدأ من جديد.', 'waiting');
     playSound(sfxSwitch);
   }
   renderOrderUI();
@@ -187,7 +222,7 @@ function clearAllStations(notify = true) {
   renderStationsUI();
 }
 
-// ================= RECIPE MATCHING LOGIC =================
+// ================= مطابقة الوصفة =================
 function getStepCompletionStatus() {
   if (!state.currentRecipe) return [];
   const remainingPlate = [...state.stations.plate.items];
@@ -210,7 +245,7 @@ function isOrderComplete() {
   return statuses.length > 0 && statuses.every(Boolean) && exactCount;
 }
 
-// ================= STATION INTERACTIONS =================
+// ================= التفاعل مع المحطات =================
 function getStationDuration(stationId) {
   const base = STATION_META[stationId].baseDuration;
   const upgradeMap = { cutting: 'knife', pan: 'pan', oven: 'oven' };
@@ -219,13 +254,13 @@ function getStationDuration(stationId) {
 }
 
 function placeIngredientOnStation(ingId, stationId) {
-  if (!INGREDIENTS[ingId] || state.orderTransitioning) return false;
+  if (!INGREDIENTS[ingId] || state.orderTransitioning || !state.started || state.paused) return false;
 
   if (stationId === 'plate') {
     state.stations.plate.items.push({ ingredient: ingId, preparedAt: 'plate' });
     state.selectedIngredient = null;
     playSound(sfxTap);
-    setChefNote(`Added ${INGREDIENTS[ingId].name} to plate!`, 'happy');
+    setChefNote(`تمت إضافة ${INGREDIENTS[ingId].name} إلى الطبق!`, 'happy');
     renderOrderUI();
     renderIngredientTray();
     renderStationsUI();
@@ -235,7 +270,7 @@ function placeIngredientOnStation(ingId, stationId) {
   const st = state.stations[stationId];
   if (!st) return false;
   if (st.status !== 'empty') {
-    showPopup(`${STATION_META[stationId].title} is busy!`, true);
+    showPopup(`${STATION_META[stationId].title} مشغول حالياً!`, true);
     return false;
   }
 
@@ -245,7 +280,6 @@ function placeIngredientOnStation(ingId, stationId) {
   state.selectedIngredient = null;
   playSound(sfxTap);
 
-  // Start processing automatically for snappy arcade feel (and action buttons also trigger/boost it!)
   startStationWork(stationId);
   renderIngredientTray();
   renderStationsUI();
@@ -253,16 +287,15 @@ function placeIngredientOnStation(ingId, stationId) {
 }
 
 function startStationWork(stationId) {
+  if (!state.started || state.paused) return;
   const st = state.stations[stationId];
   if (!st) return;
 
-  // If station is empty and player has a selected ingredient, place it there and start!
   if (st.status === 'empty' && state.selectedIngredient) {
     placeIngredientOnStation(state.selectedIngredient, stationId);
     return;
   }
 
-  // If station is ready, clicking its action button moves it to the serving plate!
   if (st.status === 'ready') {
     moveStationItemToPlate(stationId);
     return;
@@ -272,16 +305,19 @@ function startStationWork(stationId) {
     st.status = 'working';
     st.progress = 0;
     playSound(sfxClick);
-    const verbs = { cutting: 'Chopping...', pan: 'Sizzling on the pan!', oven: 'Baking in the oven!' };
-    setChefNote(verbs[stationId] || 'Cooking!', 'happy');
+    const verbs = {
+      cutting: 'جارٍ التقطيع بسرعة!',
+      pan: 'الطبخ على النار الآن!',
+      oven: 'جارٍ الخَبز في الفرن!',
+    };
+    setChefNote(verbs[stationId] || 'جارٍ التحضير!', 'happy');
     renderStationsUI();
   } else if (st.status === 'working') {
-    // Clicking Chop/Cook/Bake again while working gives a nice speed tap boost!
     st.progress = Math.min(1, st.progress + 0.16);
     playSound(sfxTap);
     renderStationsUI();
   } else {
-    showPopup(`Select an ingredient first for ${STATION_META[stationId].title}!`, true);
+    showPopup(`اختر مكوّناً أولاً لـ${STATION_META[stationId].title}!`, true);
   }
 }
 
@@ -298,29 +334,26 @@ function moveStationItemToPlate(stationId) {
   st.status = 'empty';
   st.progress = 0;
   playSound(sfxTap);
-  setChefNote(`${ingName} plated!`, 'happy');
+  setChefNote(`تم وضع ${ingName} في طبق التقديم!`, 'happy');
   renderOrderUI();
   renderStationsUI();
   return true;
 }
 
 function handleStationClick(stationId) {
-  if (state.orderTransitioning) return;
+  if (state.orderTransitioning || !state.started || state.paused) return;
 
   if (stationId === 'plate') {
-    // If an ingredient is selected, put it directly on the plate
     if (state.selectedIngredient) {
       placeIngredientOnStation(state.selectedIngredient, 'plate');
       return;
     }
-    // Otherwise move any ready item from cutting/pan/oven onto the plate
     for (const k of ['cutting', 'pan', 'oven']) {
       if (state.stations[k].status === 'ready') {
         moveStationItemToPlate(k);
         return;
       }
     }
-    // Or if order is complete, serve it!
     if (isOrderComplete()) {
       serveOrder();
     }
@@ -338,9 +371,8 @@ function handleStationClick(stationId) {
 }
 
 function serveOrder() {
-  if (state.orderTransitioning || !state.currentRecipe) return;
+  if (state.orderTransitioning || !state.currentRecipe || !state.started || state.paused) return;
 
-  // Auto-plate any ready station items if player clicked Serve directly
   for (const k of ['cutting', 'pan', 'oven']) {
     if (state.stations[k].status === 'ready') {
       moveStationItemToPlate(k);
@@ -359,21 +391,22 @@ function serveOrder() {
     const tipMultiplier = 1 + (state.upgrades.tips || 0) * 0.25;
     const speedBonus = Math.round(speedRatio * 20);
     const earnedCoins = Math.round((state.currentRecipe.reward + speedBonus) * tipMultiplier);
+    const earnedScore = earnedCoins * 10 + earnedStars * 50;
 
     state.coins += earnedCoins;
     state.stars += earnedStars;
+    state.score += earnedScore;
     state.ordersServed += 1;
     writeSave();
 
-    // Plate slide-out animation + Happy customer reaction
     plateEl.classList.add('serving-anim');
     state.customerReaction = 'happy';
     state.customerReactionTimer = 1.6;
     customerStage.classList.remove('react-angry');
     customerStage.classList.add('react-happy');
-    customerSpeech.textContent = `"Delicious ${state.currentRecipe.name}! ${'⭐'.repeat(earnedStars)}"`;
-    setChefNote(`Order up! +${earnedCoins} coins!`, 'happy');
-    showPopup(`+${earnedCoins} 🪙  ${'⭐'.repeat(earnedStars)}  Served!`, false);
+    customerSpeech.textContent = `«يا سلام! ${state.currentRecipe.name} ولا أروع! ${'⭐'.repeat(earnedStars)}»`;
+    setChefNote(`تم التقديم! ربحت ${earnedCoins} عملة!`, 'happy');
+    showPopup(`تم التقديم! <bdi dir="ltr">+${earnedCoins}</bdi> 🪙 · ${'⭐'.repeat(earnedStars)}`, false);
     playSound(sfxClick);
     updateStatsUI();
 
@@ -383,24 +416,24 @@ function serveOrder() {
       startNextOrder(true);
     }, 950);
   } else {
-    // Wrong or incomplete meal -> Angry customer reaction!
     state.mistakesThisOrder++;
     state.customerReaction = 'angry';
     state.customerReactionTimer = 1.4;
     customerStage.classList.remove('react-happy');
     customerStage.classList.add('react-angry');
-    customerSpeech.textContent = `"Hey! That's not my ${state.currentRecipe.name}!"`;
-    setChefNote('Check the recipe steps!', 'annoyed');
-    showPopup('Incomplete or wrong dish! Check the steps.', true);
+    customerSpeech.textContent = `«مهلاً! هذا ليس طلب ${state.currentRecipe.name}!»`;
+    setChefNote('راجع خطوات الوصفة أولاً!', 'annoyed');
+    showPopup('الطبق غير مكتمل أو خاطئ! راجع الخطوات.', true);
     playSound(sfxSwitch);
     setTimeout(() => customerStage.classList.remove('react-angry'), 450);
   }
 }
 
-// ================= RENDERING UI =================
+// ================= تحديث الواجهة =================
 function updateStatsUI() {
   coinsVal.textContent = String(state.coins);
   starsVal.textContent = String(state.stars);
+  scoreVal.textContent = String(state.score);
 }
 
 function renderOrderUI() {
@@ -413,7 +446,6 @@ function renderOrderUI() {
 
   const doneFlags = getStepCompletionStatus();
 
-  // Top bar required ingredient chips
   orderReqIcons.innerHTML = '';
   recipe.steps.forEach((step, idx) => {
     const ing = INGREDIENTS[step.ingredient];
@@ -425,7 +457,6 @@ function renderOrderUI() {
     orderReqIcons.appendChild(chip);
   });
 
-  // Right panel detailed step checklist
   stepsList.innerHTML = '';
   recipe.steps.forEach((step, idx) => {
     const ing = INGREDIENTS[step.ingredient];
@@ -440,7 +471,6 @@ function renderOrderUI() {
     stepsList.appendChild(row);
   });
 
-  // Serve button glow when meal is ready
   btnServe.classList.toggle('ready-pulse', isOrderComplete());
 }
 
@@ -459,16 +489,16 @@ function renderIngredientTray() {
 
     btn.innerHTML = `<img src="${ing.img}" alt="${ing.name}" /><span>${ing.name}</span>`;
 
-    // Click to select (with bounce!)
     btn.addEventListener('click', () => {
+      if (!state.started || state.paused) return;
       state.selectedIngredient = state.selectedIngredient === ing.id ? null : ing.id;
       playSound(sfxTap);
       renderIngredientTray();
       renderStationsUI();
     });
 
-    // HTML5 Drag & Drop to stations
     btn.addEventListener('dragstart', (e) => {
+      if (!state.started || state.paused) return;
       state.selectedIngredient = ing.id;
       e.dataTransfer.setData('text/plain', ing.id);
       e.dataTransfer.effectAllowed = 'move';
@@ -479,7 +509,6 @@ function renderIngredientTray() {
 }
 
 function renderStationsUI() {
-  // Cooking stations: cutting, pan, oven
   for (const key of ['cutting', 'pan', 'oven']) {
     const st = state.stations[key];
     const el = document.getElementById(`station-${key}`);
@@ -493,26 +522,27 @@ function renderStationsUI() {
     statusEl.className = 'station-status';
     const renderKey = `${st.status}:${st.item || ''}`;
     if (st.status === 'empty') {
-      statusEl.textContent = 'Empty';
+      statusEl.textContent = 'فارغ';
       if (itemsEl.dataset.rendered !== renderKey) {
-        itemsEl.innerHTML = `<span class="station-hint">Drop or click to ${STATION_META[key].action}</span>`;
+        const hintMap = { cutting: 'اسحب أو انقر للتقطيع', pan: 'اسحب أو انقر للطبخ', oven: 'اسحب أو انقر للخَبز' };
+        itemsEl.innerHTML = `<span class="station-hint">${hintMap[key]}</span>`;
         itemsEl.dataset.rendered = renderKey;
       }
     } else if (st.status === 'loaded') {
-      statusEl.textContent = `Click ${STATION_META[key].action}`;
+      statusEl.textContent = `انقر ${STATION_META[key].action}`;
       if (itemsEl.dataset.rendered !== renderKey) {
         itemsEl.innerHTML = `<img class="station-item-img" src="${INGREDIENTS[st.item].img}" alt="${INGREDIENTS[st.item].name}" />`;
         itemsEl.dataset.rendered = renderKey;
       }
     } else if (st.status === 'working') {
-      statusEl.textContent = `${Math.round(st.progress * 100)}%`;
+      statusEl.innerHTML = `<bdi dir="ltr">${Math.round(st.progress * 100)}%</bdi>`;
       statusEl.classList.add('working');
       if (itemsEl.dataset.rendered !== `item:${st.item}`) {
         itemsEl.innerHTML = `<img class="station-item-img" src="${INGREDIENTS[st.item].img}" alt="${INGREDIENTS[st.item].name}" />`;
         itemsEl.dataset.rendered = `item:${st.item}`;
       }
     } else if (st.status === 'ready') {
-      statusEl.textContent = 'Ready! Tap';
+      statusEl.textContent = 'جاهز! انقر';
       statusEl.classList.add('ready');
       if (itemsEl.dataset.rendered !== `item:${st.item}`) {
         itemsEl.innerHTML = `<img class="station-item-img" src="${INGREDIENTS[st.item].img}" alt="${INGREDIENTS[st.item].name}" />`;
@@ -523,7 +553,7 @@ function renderStationsUI() {
     progEl.style.width = `${Math.round(st.progress * 100)}%`;
   }
 
-  // Serving Plate station
+  // محطة طبق التقديم
   const plate = state.stations.plate;
   const plateEl = document.getElementById('station-plate');
   const plateStatus = document.getElementById('status-plate');
@@ -536,13 +566,13 @@ function renderStationsUI() {
 
   plateEl.classList.toggle('drop-hint', Boolean(state.selectedIngredient));
   plateStatus.className = `station-status${complete ? ' ready' : ''}`;
-  plateStatus.textContent = complete ? 'Ready to Serve!' : `${doneCount}/${totalReq}`;
+  plateStatus.innerHTML = complete ? 'جاهز للتقديم!' : `<bdi dir="ltr">${doneCount}/${totalReq}</bdi>`;
   plateProg.style.width = `${Math.round((doneCount / totalReq) * 100)}%`;
 
   if (complete && state.currentRecipe) {
     plateItems.innerHTML = `<img class="station-item-img" style="width:62px;height:62px;" src="${state.currentRecipe.resultImg}" alt="${state.currentRecipe.name}" />`;
   } else if (plate.items.length === 0) {
-    plateItems.innerHTML = `<span class="station-hint">Assemble meal here</span>`;
+    plateItems.innerHTML = `<span class="station-hint">جمّع الوجبة هنا</span>`;
   } else {
     plateItems.innerHTML = plate.items
       .map((p) => `<img class="station-item-img" src="${INGREDIENTS[p.ingredient].img}" alt="${INGREDIENTS[p.ingredient].name}" />`)
@@ -550,7 +580,7 @@ function renderStationsUI() {
   }
 }
 
-// ================= UPGRADES & RECIPES MODALS =================
+// ================= نوافذ الترقيات والوصفات =================
 function renderUpgradesModal() {
   upgradesList.innerHTML = '';
   UPGRADES.forEach((upg) => {
@@ -564,12 +594,12 @@ function renderUpgradesModal() {
       <div class="shop-row-left">
         <div class="shop-row-icon">${upg.icon}</div>
         <div>
-          <div class="shop-row-title">${upg.name} (Lv ${lvl}/${upg.maxLevel})</div>
+          <div class="shop-row-title">${upg.name} (مستوى <bdi dir="ltr">${lvl}/${upg.maxLevel}</bdi>)</div>
           <div class="shop-row-desc">${upg.desc}</div>
         </div>
       </div>
       <button class="buy-btn" type="button" ${isMax || state.coins < cost ? 'disabled' : ''}>
-        ${isMax ? 'MAX' : `🪙 ${cost}`}
+        ${isMax ? 'الحد الأقصى' : `🪙 <bdi dir="ltr">${cost}</bdi>`}
       </button>
     `;
     row.querySelector('.buy-btn').addEventListener('click', () => {
@@ -580,7 +610,7 @@ function renderUpgradesModal() {
       playSound(sfxClick);
       updateStatsUI();
       renderUpgradesModal();
-      showPopup(`Upgraded ${upg.name} to Lv ${lvl + 1}!`);
+      showPopup(`تمت ترقية ${upg.name} إلى المستوى <bdi dir="ltr">${lvl + 1}</bdi>!`);
     });
     upgradesList.appendChild(row);
   });
@@ -590,19 +620,19 @@ function renderRecipesModal() {
   recipesList.innerHTML = '';
   RECIPES.forEach((rec) => {
     const unlocked = state.unlockedRecipes.includes(rec.id);
-    const stepSummary = rec.steps.map((s) => s.label).join(' → ');
+    const stepSummary = rec.steps.map((s) => s.label).join(' ← ');
     const row = document.createElement('div');
     row.className = 'shop-row';
     row.innerHTML = `
       <div class="shop-row-left">
         <div class="shop-row-icon"><img src="${rec.resultImg}" alt="${rec.name}" /></div>
         <div>
-          <div class="shop-row-title">${rec.name} (🪙 ${rec.reward})</div>
+          <div class="shop-row-title">${rec.name} (🪙 <bdi dir="ltr">${rec.reward}</bdi>)</div>
           <div class="shop-row-desc">${stepSummary}</div>
         </div>
       </div>
       <button class="buy-btn" type="button" ${unlocked || state.coins < rec.unlockCost ? 'disabled' : ''}>
-        ${unlocked ? 'Unlocked ✓' : `Unlock 🪙 ${rec.unlockCost}`}
+        ${unlocked ? 'مفتوحة ✓' : `فتح 🪙 <bdi dir="ltr">${rec.unlockCost}</bdi>`}
       </button>
     `;
     row.querySelector('.buy-btn').addEventListener('click', () => {
@@ -613,13 +643,34 @@ function renderRecipesModal() {
       playSound(sfxClick);
       updateStatsUI();
       renderRecipesModal();
-      showPopup(`Unlocked ${rec.name}!`);
+      showPopup(`تم فتح وصفة ${rec.name}!`);
     });
     recipesList.appendChild(row);
   });
 }
 
-// ================= EVENT WIRING =================
+// ================= ربط الأحداث =================
+btnStart.addEventListener('click', () => {
+  state.started = true;
+  startScreen.classList.remove('open');
+  playSound(sfxClick);
+});
+
+btnPause.addEventListener('click', () => {
+  setPaused(true);
+  playSound(sfxTap);
+});
+
+btnContinue.addEventListener('click', () => {
+  setPaused(false);
+  playSound(sfxTap);
+});
+
+btnRestart.addEventListener('click', () => {
+  restartGame();
+  playSound(sfxClick);
+});
+
 document.querySelectorAll('.station').forEach((stationEl) => {
   const stationId = stationEl.dataset.station;
   stationEl.addEventListener('click', () => handleStationClick(stationId));
@@ -659,18 +710,23 @@ btnRecipes.addEventListener('click', () => {
 
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.getElementById(btn.dataset.close).classList.remove('open');
+    const id = btn.dataset.close;
+    document.getElementById(id).classList.remove('open');
+    if (id === 'modal-pause') state.paused = false;
     playSound(sfxTap);
   });
 });
 
 document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
   backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) backdrop.classList.remove('open');
+    if (e.target === backdrop) {
+      backdrop.classList.remove('open');
+      if (backdrop.id === 'modal-pause') state.paused = false;
+    }
   });
 });
 
-// ================= MAIN 2D ANIMATION & COOKING LOOP =================
+// ================= حلقة اللعبة والتحريك =================
 let lastTime = performance.now();
 
 function getCustomerExpression() {
@@ -687,30 +743,36 @@ function tick(now) {
   lastTime = now;
   const t = now / 1000;
 
-  const modalOpen = modalUpgrades.classList.contains('open') || modalRecipes.classList.contains('open');
+  const modalOpen =
+    !state.started ||
+    state.paused ||
+    modalUpgrades.classList.contains('open') ||
+    modalRecipes.classList.contains('open');
 
-  // 1. Update cooking stations progress bars
+  // 1. تحديث أشرطة التقدم للمحطات
   let stationsChanged = false;
-  for (const key of ['cutting', 'pan', 'oven']) {
-    const st = state.stations[key];
-    if (st.status === 'working') {
-      const dur = getStationDuration(key);
-      st.progress = Math.min(1, st.progress + dt / dur);
-      if (st.progress >= 1) {
-        st.status = 'ready';
-        playSound(sfxSwitch);
-        setChefNote(`${INGREDIENTS[st.item]?.name || 'Item'} is ready! Tap to plate!`, 'happy');
+  if (!modalOpen) {
+    for (const key of ['cutting', 'pan', 'oven']) {
+      const st = state.stations[key];
+      if (st.status === 'working') {
+        const dur = getStationDuration(key);
+        st.progress = Math.min(1, st.progress + dt / dur);
+        if (st.progress >= 1) {
+          st.status = 'ready';
+          playSound(sfxSwitch);
+          setChefNote(`${INGREDIENTS[st.item]?.name || 'الطبق'} جاهز! انقر لنقله للطبق!`, 'happy');
+        }
+        stationsChanged = true;
       }
-      stationsChanged = true;
     }
   }
   if (stationsChanged) renderStationsUI();
 
-  // 2. Update order countdown timer
+  // 2. تحديث مؤقت الطلب
   if (!modalOpen && !state.orderTransitioning && state.currentRecipe) {
     state.timeLeft = Math.max(0, state.timeLeft - dt);
     const pct = (state.timeLeft / state.timeMax) * 100;
-    timerText.textContent = `${Math.ceil(state.timeLeft)}s`;
+    timerText.textContent = `${Math.ceil(state.timeLeft)}`;
     timerFill.style.width = `${pct.toFixed(1)}%`;
     timerFill.style.backgroundColor = pct > 50 ? '#3cc168' : pct > 22 ? '#f5a623' : '#e84c4c';
 
@@ -719,8 +781,8 @@ function tick(now) {
       state.customerReaction = 'angry';
       state.customerReactionTimer = 1.5;
       customerStage.classList.add('react-angry');
-      customerSpeech.textContent = `"Too slow! I'm starving!"`;
-      showPopup('Time ran out! Customer left angry.', true);
+      customerSpeech.textContent = '«تأخرت كثيراً! سأذهب لدكان آخر!»';
+      showPopup('انتهى الوقت! غادر الزبون غاضباً.', true);
       playSound(sfxSwitch);
       setTimeout(() => {
         customerStage.classList.remove('react-angry');
@@ -729,7 +791,7 @@ function tick(now) {
     }
   }
 
-  // 3. Decay popup & reaction timers
+  // 3. تحديث مؤقتات الإشعارات والتعابير
   if (popupTimer > 0) {
     popupTimer = Math.max(0, popupTimer - dt);
     if (popupTimer === 0) rewardPopup.classList.remove('show');
@@ -743,7 +805,7 @@ function tick(now) {
     if (state.chefMoodTimer === 0) state.chefExpression = 'happy';
   }
 
-  // 4. Draw animated 2D Chef (idle breathing + blinking) & 2D Customer
+  // 4. رسم الشيف والزبون مع التنفس والرمش
   const chefBlink = Math.sin(t * 0.9) > 0.97;
   const custBlink = Math.sin(t * 0.78 + 1.4) > 0.97;
   const anyWorking = ['cutting', 'pan', 'oven'].some((k) => state.stations[k].status === 'working');
@@ -771,7 +833,7 @@ function tick(now) {
   });
 }
 
-// ================= INIT =================
+// ================= التشغيل =================
 window.__COOKING_GAME__ = {
   state,
   placeIngredientOnStation,
@@ -779,6 +841,8 @@ window.__COOKING_GAME__ = {
   moveStationItemToPlate,
   serveOrder,
   startNextOrder,
+  restartGame,
+  setPaused,
 };
 
 async function init() {

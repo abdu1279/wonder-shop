@@ -1,4 +1,4 @@
-import os
+import os, re
 from playwright.sync_api import sync_playwright
 
 URL = "https://abdu1279.github.io/wonder-shop/"
@@ -14,44 +14,44 @@ with sync_playwright() as p:
     page.on("response", lambda r: failed.append((r.status, r.url)) if r.status >= 400 else None)
 
     resp = page.goto(URL, wait_until="networkidle", timeout=30000)
-    assert resp.status == 200, f"Expected 200, got {resp.status}"
+    assert resp.status == 200
     page.wait_for_function("window.__COOKING_READY__ === true", timeout=20000)
-    page.wait_for_timeout(300)
-
-    # Clear localStorage so test starts cleanly at Order 1 (Honey Pancakes)
     page.evaluate("localStorage.clear()")
     page.reload(wait_until="networkidle")
     page.wait_for_function("window.__COOKING_READY__ === true", timeout=20000)
     page.wait_for_timeout(300)
 
-    recipe = page.locator("#order-dish-name").text_content()
-    coins_before = int(page.locator("#coins-val").text_content())
-    stars_before = int(page.locator("#stars-val").text_content())
-    print(f"Live order: {recipe} | coins={coins_before} | stars={stars_before}")
+    attrs = page.evaluate("({ dir: document.documentElement.dir, lang: document.documentElement.lang })")
+    assert attrs == {"dir": "rtl", "lang": "ar"}, f"Unexpected attrs: {attrs}"
 
-    # Full cooking loop: select Egg -> Cook in Pan -> wait Ready -> Plate -> Honey -> Plate -> Serve
+    # Click ابدأ اللعبة
+    page.locator("#btn-start").click()
+    page.wait_for_timeout(200)
+
+    # Confirm zero English text
+    visible_text = page.locator("#app").inner_text()
+    latin = re.findall(r"[A-Za-z]+", visible_text)
+    assert len(latin) == 0, f"Found English text on live Arabic site: {latin}"
+
+    # Full cooking loop: بيض -> طبخ -> نقل للطبق -> عسل -> طبق -> تقديم
+    coins_0 = int(page.locator("#coins-val").text_content())
     page.locator('.ing-btn[data-ingredient="egg"]').click()
     page.locator("#btn-cook").click()
     page.wait_for_function("window.__COOKING_GAME__.state.stations.pan.status === 'ready'", timeout=8000)
     page.locator("#station-pan").click()
-
     page.locator('.ing-btn[data-ingredient="honey"]').click()
     page.locator("#station-plate").click()
     page.wait_for_timeout(150)
-
     page.locator("#btn-serve").click()
     page.wait_for_timeout(300)
-    coins_after = int(page.locator("#coins-val").text_content())
-    stars_after = int(page.locator("#stars-val").text_content())
-    print(f"Live served! coins: {coins_before} -> {coins_after}, stars: {stars_before} -> {stars_after}")
-    assert coins_after > coins_before
-    assert stars_after > stars_before
+    coins_1 = int(page.locator("#coins-val").text_content())
+    stars_1 = int(page.locator("#stars-val").text_content())
+    score_1 = int(page.locator("#score-val").text_content())
+    print(f"Live Arabic served! coins {coins_0}->{coins_1}, stars={stars_1}, score={score_1}")
+    assert coins_1 > coins_0 and stars_1 > 0 and score_1 > 0
 
-    page.screenshot(path=os.path.join(ART, "live_2d_verified.png"))
-    print("Console errors:", errors)
-    print("Failed requests:", failed)
     assert len(errors) == 0, f"Console errors: {errors}"
     assert len(failed) == 0, f"Failed requests: {failed}"
     browser.close()
 
-print("LIVE 2D COOKING GAME 100% VERIFIED!")
+print("LIVE ARABIC RTL DEPLOYMENT 100% VERIFIED!")
