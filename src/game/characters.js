@@ -3,6 +3,28 @@
 
 export const EXPRESSIONS = ['happy', 'waiting', 'annoyed', 'angry'];
 
+export const CHEF_CHARACTER = {
+  id: 'chef',
+  roleAr: 'الشيف',
+  roleEn: 'Head Chef',
+  nameAr: 'الشيف كريم',
+  nameEn: 'Chef Karim',
+  skin: 'Tint 1',
+  skinCode: 'tint1',
+  skinFill: '#fdddb3',
+  shirt: 'Shirts/Green/greenShirt1.png',
+  sleeve: 'Shirts/Green/greenArm_short.png',
+  hair: 'Hair/Brown 1/brown1Man1.png',
+  hairOffsetY: -2,
+  eye: 'Face/Eyes/eyeBrown_large.png',
+  brow: 'Face/Eyebrows/brown1Brow1.png',
+  nose: 'Face/Nose/Tint 1/tint1Nose1.png',
+  scale: 1.0,
+  armAngle: 22,
+  accessories: ['chef_hat', 'chef_apron', 'rosy_cheeks'],
+  badgeColor: '#2ea44f',
+};
+
 export const CHARACTERS = [
   {
     id: 'grandma',

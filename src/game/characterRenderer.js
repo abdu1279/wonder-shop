@@ -3,7 +3,7 @@
 // 4 expressions (happy, waiting, annoyed, angry), blinking, and breathing.
 
 const NAVY = '#162040';
-const ASSET_BASE = '/assets/customers/';
+const ASSET_BASE = './assets/customers/';
 
 // Canonical assembly canvas: 380 x 400, waist-up centered at cx = 190
 export const CHAR_W = 380;
@@ -674,6 +674,54 @@ function drawAccessory(ctx, acc, { cx, hx, hy, torsoY, headTopY, char, time }) {
       ctx.stroke();
       break;
     }
+
+    case 'chef_hat': {
+      const cy = headTopY + 18;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 4.5;
+      // Puffy chef toque crown
+      ctx.beginPath();
+      ctx.arc(hx - 36, cy - 32, 26, Math.PI * 0.5, Math.PI * 1.9);
+      ctx.arc(hx, cy - 48, 32, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.arc(hx + 36, cy - 32, 26, Math.PI * 1.1, Math.PI * 0.5);
+      ctx.lineTo(hx + 56, cy + 4);
+      ctx.lineTo(hx - 56, cy + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Hat band
+      ctx.fillStyle = '#fff3d6';
+      ctx.beginPath();
+      ctx.roundRect(hx - 58, cy - 10, 116, 20, 7);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'chef_apron': {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 4.5;
+      // Apron bib & straps
+      ctx.beginPath();
+      ctx.roundRect(cx - 52, torsoY + 34, 104, 142, 12);
+      ctx.fill();
+      ctx.stroke();
+      // Neck strap
+      ctx.strokeStyle = '#e8ecf2';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 34, torsoY + 36);
+      ctx.lineTo(cx - 26, torsoY + 6);
+      ctx.moveTo(cx + 34, torsoY + 36);
+      ctx.lineTo(cx + 26, torsoY + 6);
+      ctx.stroke();
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cx - 28, torsoY + 96, 56, 36);
+      break;
+    }
   }
   ctx.restore();
 }
@@ -758,7 +806,7 @@ export function drawCharacter(targetCtx, char, opts = {}) {
 
   // Torso accessories behind neck (stripes, straps, shawl, bisht trim, camera)
   const accList = char.accessories || [];
-  const torsoAccs = ['thief_stripes', 'backpack_straps', 'djinn_vest_trim', 'vip_bisht_trim', 'shawl', 'camera_strap', 'bowtie'];
+  const torsoAccs = ['thief_stripes', 'backpack_straps', 'djinn_vest_trim', 'vip_bisht_trim', 'shawl', 'camera_strap', 'bowtie', 'chef_apron'];
   for (const a of torsoAccs) {
     if (accList.includes(a)) {
       drawAccessory(ctx, a, { cx, hx, hy, torsoY, headTopY, char, time });
@@ -874,7 +922,7 @@ export function drawCharacter(targetCtx, char, opts = {}) {
     'mustache_thick', 'mustache_grey', 'mustache_curled',
     'grandma_glasses', 'student_glasses', 'monocle', 'gold_earrings',
     'shmagh', 'djinn_turban_gem', 'taqiyah', 'kid_cap', 'thief_beanie',
-    'sun_hat', 'vip_crown',
+    'sun_hat', 'vip_crown', 'chef_hat',
   ];
   for (const a of topAccs) {
     if (accList.includes(a)) {
